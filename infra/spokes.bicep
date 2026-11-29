@@ -52,5 +52,5 @@ module accounts 'spoke-account.bicep' = [for (accountName, i) in accountNames: {
   }
 }]
 
-@description('Each team project with the principal ID of its managed identity, for the chargeback query.')
-output projects array = flatten([for i in range(0, length(accountNames)): accounts[i].outputs.projects])
+@description('The team projects of each spoke account, with the principal ID of each project\'s managed identity, for the chargeback query.')
+output projects array = [for i in range(0, length(accountNames)): accounts[i].outputs.projects]

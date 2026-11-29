@@ -482,7 +482,8 @@ Write-GovernInfo 'Setting the monthly Cost Management budgets...'
 $budgetGroups = @(foreach ($group in $names.HubResourceGroupName, $names.SpokesResourceGroupName) { if (Invoke-GovernBudget -ResourceGroupName $group) { $group } })
 $queryPath = ''
 try {
-    $queryPath = Write-GovernChargebackQuery -Projects @($spokes['projects'])
+    # The spokes deployment returns one array of projects per spoke account.
+    $queryPath = Write-GovernChargebackQuery -Projects @($spokes['projects'] | ForEach-Object { $_ })
 } catch {
     Write-Warning "The chargeback query wasn't written: $($_.Exception.Message)"
 }
@@ -511,6 +512,7 @@ Govern it demo ready in $region. Central models: $($catalog.deploymentType), pro
   Central Foundry        $($hub.hubAccountName)
   Hub resource group     $($names.HubResourceGroupName)
   Spokes resource group  $($names.SpokesResourceGroupName)
+  Log Analytics          $($names.LogAnalyticsName)
   Subscription           $SubscriptionId
 
   AI Gateway portal      https://ai.gateway.azure.com
