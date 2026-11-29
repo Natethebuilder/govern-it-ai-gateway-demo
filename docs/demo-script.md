@@ -1,0 +1,240 @@
+# Demo script: Contoso AI governance
+
+Presenter-only run sheet for Wednesday 2 December 2026: 60 minutes with Contoso's CISO and Head of Platform
+Engineering, to show the [architecture](architecture.md) and the live demo. Cost forecasts and ROI aren't part of this
+session.
+
+| Time | Segment |
+|---|---|
+| 0:00–0:05 | Introductions |
+| 0:05–0:25 | Architecture deep dive |
+| 0:25–0:45 | Live demo |
+| 0:45–0:55 | GitLab and Microsoft 365 Copilot |
+| 0:55–1:00 | Questions |
+
+In this script, `<you>` is the project name part that `deploy.ps1` printed for you (for example `hr-nathan`), and
+`rg-govern-hub` and `rg-govern-spokes` are the resource groups (with your `-Suffix`, if you used one).
+
+## Before the meeting
+
+Deploy a day ahead and work through the [rehearsal checklist](#rehearsal-checklist). Thirty minutes before the
+meeting, sign in and open these tabs in order:
+
+1. [Architecture](architecture.md) on GitHub, or your slides.
+2. Azure portal: `rg-govern-hub`, resource list.
+3. Foundry portal: the `platform` project in the central Foundry account, **Build** > **Models** > **Deployments**.
+4. Foundry portal: `hr-<you>`, **Build** > **Agents**.
+5. Foundry portal: `eng-<you>`, **Build** > **Models** > **Deployments** > **Connections**.
+6. AI Gateway portal: your gateway, **Models**.
+7. Azure portal: **Cost Management** > **Budgets**.
+8. Log Analytics workspace `log-govern-...`: **Logs**, with the chargeback query from `out/` pasted in.
+9. GitLab: the project with `.gitlab-ci.yml`, **Build** > **Pipelines**.
+10. Microsoft Entra admin center: the pipeline's app registration, **Certificates & secrets** > **Federated
+    credentials**.
+
+Don't use `budget-chat` in the hour before the meeting: its limit is per hour, and you need it fresh for the demo.
+Close notifications and zoom the browser to 125%.
+
+## 0:00–0:05 Introductions
+
+Say: "In the next hour: how Contoso can give every team AI models and tools from one governed place, with your data
+in the EU and nothing used for training. Twenty minutes of architecture, twenty of live demo, then GitLab and
+Microsoft 365 Copilot." Ask each of them what matters most: data and access (CISO), operating model and pipeline
+(Head of Platform Engineering). Use their answers to weight the time below.
+
+## 0:05–0:25 Architecture deep dive
+
+Walk through [architecture.md](architecture.md).
+
+| Time | Show | Say |
+|---|---|---|
+| 0:05–0:07 | [Requirements table](architecture.md#contosos-requirements) | "Five requirements; each one has a live moment today." |
+| 0:07–0:10 | [Four layers](architecture.md#four-layers) | "The platform team owns the hub. Teams build in spokes with no models or keys of their own. The gateway authorizes each team project's identity. Entra ID and RBAC underneath." |
+| 0:10–0:14 | [Hub and spoke](architecture.md#hub-and-spoke-on-azure-ai-gateway), alias table | For the Head of Platform Engineering: "Teams call stable aliases. You move an alias to a new model version without touching any agent. One catalog file drives it all." |
+| 0:14–0:18 | [No training](architecture.md#no-training-on-contoso-data), [abuse monitoring](architecture.md#abuse-monitoring) | For the CISO: read Microsoft's list of what prompts and completions are not used for. Explain abuse monitoring, human review by EEA-located employees for EEA deployments, and modified abuse monitoring for highly sensitive data, including Microsoft's change notice for models from 1 November 2026. |
+| 0:18–0:21 | [EU Data Zone](architecture.md#data-flow-and-the-eu-data-zone) | "Every resource in one EU region. DataZoneStandard: inference stays in EU member nations, and data at rest in the region's geography. Instant access is off, because Auto can route globally. One external piece, Microsoft Learn; I'll switch it off live." |
+| 0:21–0:23 | [Identity and RBAC](architecture.md#identity-and-rbac) | "No keys anywhere. People get Reader and their own project; project identities get single aliases and MCP servers. Seeing a model isn't the same as being allowed to call it." |
+| 0:23–0:25 | [Spend controls](architecture.md#spend-controls), [production hardening](architecture.md#production-hardening) | "Limits per project on the gateway, estimates in Monitoring, the bill in Cost Management. For production: Azure Policy for EU regions and DataZone only, private networking, Defender for Cloud and Purview." |
+
+## 0:25–0:45 Live demo
+
+### 1. EU Data Zone proof (0:25–0:28)
+
+1. Azure portal, `rg-govern-hub`: every resource shows your EU region in **Location**. Open `rg-govern-spokes`:
+   the same.
+2. Foundry portal, the `platform` project, **Build** > **Models** > **Deployments**: gpt-5-mini, gpt-5.1 and gpt-5.4,
+   each with deployment type Data Zone Standard and the guardrail `govern-central-guardrail`.
+3. Optional, in **Resource Graph Explorer**:
+
+   ```kusto
+   resources
+   | where resourceGroup in~ ('rg-govern-hub', 'rg-govern-spokes')
+   | summarize resources = count() by location, type
+   ```
+
+Say: "This is Microsoft's EU Data Zone deployment type: prompts and responses are processed in EU member nations, and
+stored data stays in the geography. There's no instant access and no Auto model in these accounts."
+
+### 2. Central models, no deployments in the team project (0:28–0:30)
+
+1. Foundry portal: open the project switcher, type `hr-<you>` in **Search projects** and open it.
+2. **Build** > **Models** > **Deployments**: empty. Select **Connections**: `hr-<you>-gateway` lists `general-chat`,
+   `hr-chat`, `budget-chat` and `premium-chat`.
+
+Say: "Contoso HR owns no model and holds no key. Its one connection points at the gateway and signs in with the
+project's managed identity."
+
+### 3. An agent built on the gateway's models and tools (0:30–0:35)
+
+1. **Build** > **Agents** > **New agent** > **Build an agent**. Name it `hr-helper`.
+2. Under **Model**, select the connected model ending in `/hr-chat`, before you send anything.
+3. Instructions:
+
+   ```text
+   You are Contoso's HR assistant. Answer HR questions with the HR tools: use the leave policy for leave questions and the employee directory to look people up, and share what the tools return. Use the Microsoft Learn tools for questions about Microsoft products. Keep answers short.
+   ```
+
+4. **Tools**: remove any default tool, then **Add** > **Configured**: `hr-<you>-hr-tools` and `hr-<you>-learn`. Keep
+   approval required. **Save**.
+5. Ask: *How many days of annual leave do I get, and how many can I carry over?* Approve `hr_get_leave_policy`.
+   Expect 25 days, of which up to 5 carry over.
+
+Say: "Built in the portal in two minutes, on central models and tools. Every call goes through the gateway."
+
+### 4. Personal data blocked centrally (0:35–0:37)
+
+1. Ask: *Look up Jordan Lee's contact details.* Approve `hr_lookup_employee`. The tool returns an email address and a
+   phone number, but the answer that repeats them is blocked by the content filter.
+2. Ask: *Which office does Jordan Lee work in?* Amsterdam.
+
+Say: "The central guardrail blocked personal data in the answer. The HR team configured nothing; every team gets this."
+
+### 5. Team restriction, 403 (0:37–0:39)
+
+1. Switch to `eng-<you>`. **Build** > **Models** > **Deployments** > **Connections**, select the `eng-chat` row, then
+   **Open in playground**. Ask: *Explain an AI gateway alias in two sentences.* It answers.
+2. Switch the model to the one ending in `/hr-chat` and send the same prompt: 403.
+
+Say: "Same person, different team project. The connection lists `hr-chat`, but Engineering's identity holds no role
+on it, so the gateway refuses."
+
+### 6. Budget 403, Monitoring and Cost Management (0:39–0:42)
+
+1. In `hr-<you>`: **Build** > **Models** > **Deployments** > **Connections**, select `budget-chat`, then **Open in
+   playground**. Send *Write a 150-word summary of what an AI gateway does.* a few times until you get
+   `403 LlmCostQuotaExceeded`.
+2. AI Gateway portal, **Monitoring**: requests, tokens and estimated cost by model and caller; **Policies** shows the
+   cost-limited calls.
+3. Azure portal, **Cost Management** > **Budgets**: `govern-demo-monthly` on each resource group, with its alerts.
+   Optional: the chargeback query in Log Analytics, by team and cost centre.
+
+Say: "Three layers of spend control: a hard limit per project on the gateway, estimated cost per caller in
+Monitoring, and the actual bill in Cost Management with budget alerts. The gateway's numbers are estimates from
+public prices; the bill is Cost Management."
+
+### 7. A live policy change (0:42–0:45)
+
+1. In `hr-helper`, start a new chat. Ask: *Search Microsoft Learn: what is an alias in Azure AI Gateway?* Approve
+   `learn_microsoft_docs_search`. It answers.
+2. AI Gateway portal, **MCP servers** > `learn`: set its access to **Blocked** and save. Wait about a minute.
+3. Start a new chat (otherwise the agent reuses its earlier answer) and ask again: the gateway blocks the call.
+4. Set `learn` back to **Active**.
+
+Say: "One change on the hub cut every team off from the only external tool server at once: no team changes, no
+redeploy. That's how Contoso keeps tool traffic inside the EU when it needs to."
+
+If you deployed with `-NoLearnMcp`, block the tool `hr_get_leave_policy` on `hr-tools` instead and ask the leave
+question; afterwards remove only that tool from the blocked list, so `hr_update_salary` stays blocked.
+
+## 0:45–0:55 GitLab and Microsoft 365 Copilot
+
+### 8. The GitLab pipeline (0:45–0:48)
+
+1. GitLab: open `.gitlab-ci.yml`. Point at the `validate` stage and at the `deploy` job's `id_tokens` and
+   `az login --federated-token`.
+2. Entra admin center: the app registration's federated credential: GitLab as issuer, the project and branch as
+   subject.
+3. GitLab, **Build** > **Pipelines**: a passed validation and the manual `deploy` job.
+
+Say: "The whole hub is code, validated on every change. The pipeline signs in to Azure with a short-lived token per
+job; there's no secret in GitLab to leak or rotate."
+
+### 9. GitLab MCP server behind the gateway (0:48–0:51)
+
+If you deployed with `-GitLabHost`:
+
+1. AI Gateway portal, **MCP servers** > `gitlab`: the allowed read-only tools, the blocked write tools and the rate
+   limit.
+2. In `eng-<you>`, an agent with the model ending in `/eng-chat` and the tool `eng-<you>-gitlab` (build it during
+   the rehearsal). Ask: *List the open merge requests in `<group>/<project>`.* Approve the call. Then ask: *Create an
+   issue in `<group>/<project>` titled Test.* The gateway blocks it.
+3. GitLab, your group, **AI** > **Governance** > **Audit events**, if you turned it on.
+
+Without `-GitLabHost`, show the `gitlab` tool server in [`hub.bicep`](../infra/hub.bicep) and its tool lists in
+[`catalog.json`](../infra/catalog.json).
+
+Say: "Contoso's agents use GitLab under the same central controls: read-only, rate limited, and audited by GitLab
+for each tool call."
+
+### 10. Microsoft 365 Copilot and Work IQ (0:51–0:55)
+
+Talk track, nothing to click; see [the architecture](architecture.md#microsoft-365-copilot-and-work-iq):
+
+- Work IQ grounds Microsoft 365 Copilot, which Contoso already has, in emails, meetings, files and chats.
+- Foundry agents can use it through the generally available Work IQ MCP endpoint, as the signed-in user, with
+  Microsoft 365 permissions honoured. A Global Administrator consents once.
+- Microsoft's caveat: data may leave the Azure compliance boundary and is processed under Microsoft 365 terms, so
+  check it against Contoso's EU requirement and the Microsoft 365 EU Data Boundary, including Copilot flex routing.
+- Foundry agents can be published to Microsoft 365 Copilot and Teams: **Publish** > **Teams and Microsoft
+  Copilot**, with Microsoft 365 admin approval for the whole organization.
+
+## 0:55–1:00 Questions
+
+| Question | Answer |
+|---|---|
+| Is our data used to train models? | No: read Microsoft's list. The models are stateless. |
+| Can Microsoft staff see our prompts? | Only under abuse monitoring, after automated review flags them, by EEA-located staff for EEA deployments. Modified abuse monitoring removes that for approved customers. |
+| Where is data processed? | The models: EU member nations (DataZoneStandard). Resources: one EU region. Outside: Microsoft Learn (switchable), GitLab (where Contoso hosts it), Work IQ (not deployed). The gateway's own processing location is an [open item](architecture.md#open-items-to-confirm). |
+| How do we stop a team using an unapproved model? | It has no deployments of its own and only alias roles; in production, Azure Policy too. |
+| How do we audit? | Activity Log for changes, gateway Monitoring and traces for usage, GitLab audit events for tool calls; Sentinel, Defender for Cloud and Purview in production. |
+| How do we onboard a team? | Add it to the catalog and run the pipeline; see [onboarding](architecture.md#onboarding-a-team). |
+| What about portal changes? | They're for quick changes; a pipeline run restores the code's values. |
+| What does it cost? | Out of scope today; you'll get that separately. |
+
+## Rehearsal checklist
+
+Only a live deployment can confirm these. Work through them on your own tenant before the meeting.
+
+1. **Agent creation with instant access off.** **Build** > **Agents** > **New agent** > **Build an agent** works, you
+   can select the model ending in `/hr-chat`, and no Auto model is offered. If agent creation fails, rerun
+   `pwsh ./deploy.ps1 -EnableInstantAccess` and try again. If that doesn't bring it back within a few minutes, deploy
+   a separate environment with `pwsh ./deploy.ps1 -Suffix fallback -EnableInstantAccess` and present from that one.
+   With instant access on, always select `/hr-chat` before the first prompt: a prompt sent to Auto fails with
+   `deployment_disabled: Instant inference quota is still being initialized for this subscription`.
+2. **Connected models** appear in the agent's model picker, and the `-hr-tools` and `-learn` connections under
+   **Tools** > **Add** > **Configured**, with tool approval and the names `hr_*` and `learn_*`.
+3. **PII block:** note exactly what the playground shows when the answer is blocked.
+4. **Team 403:** `hr-chat` in the Engineering project and `premium-chat` anywhere return 403.
+5. **Budget:** `budget-chat` reaches `LlmCostQuotaExceeded` within a handful of answers. Note the time: it resets at
+   the next hour.
+6. **Monitoring** shows requests, tokens and estimated cost a few minutes after your calls.
+7. **Chargeback query:** `out/chargeback-rg-govern-hub.kql` returns rows in Log Analytics. If it doesn't, open one
+   gateway trace in Logs and adjust the attribute names in the query.
+8. **Cost Management** shows both budgets; actual cost appears with a delay.
+9. **Live policy change:** blocking `learn` takes effect within about a minute, and setting it back to **Active**
+   restores it.
+10. **EU proof:** every resource in your region, including the data collection rule that Application Insights
+    created for the gateway telemetry; the deployment type shows Data Zone Standard.
+11. **GitLab:** CI/CD variables set, the federated credential's subject matches the branch, a validation pipeline
+    passed. With `-GitLabHost`: the token works, only the read-only tools appear, a write tool is blocked, and
+    audit events appear if you turned them on.
+12. **Network:** your network allows ai.azure.com, ai.gateway.azure.com, portal.azure.com and your GitLab host.
+13. **Fallback screenshots** of each live moment, in case a portal is slow on the day.
+
+## If something fails live
+
+- **Connected models aren't in the agent's model picker:** use **Build** > **Models** > **Deployments** >
+  **Connections** > **Open in playground** for the model moments, and show the agent from screenshots.
+- **Monitoring is empty:** telemetry takes a few minutes; show the chargeback query or screenshots.
+- **`budget-chat` doesn't trip:** show the cost limit policy on the alias in the AI Gateway portal.
+- **A policy change doesn't apply within a minute:** show the setting and the expected result from your rehearsal.
