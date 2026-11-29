@@ -1,0 +1,454 @@
+# Contoso AI governance architecture
+
+For Contoso's CISO and Head of Platform Engineering. This document maps Contoso's requirements to the design that
+the demo deploys, and says what's generally available, what's in preview and what a production rollout adds. The
+[demo script](demo-script.md) walks through it live.
+
+Quotes come from Microsoft and GitLab documentation, read on 29 November 2026; follow the links for the current text.
+
+- [Contoso's requirements](#contosos-requirements)
+- [Architecture](#architecture)
+- [For the CISO](#for-the-ciso)
+- [For the Head of Platform Engineering](#for-the-head-of-platform-engineering)
+- [Spend controls](#spend-controls)
+- [GitLab](#gitlab)
+- [Microsoft 365 Copilot and Work IQ](#microsoft-365-copilot-and-work-iq)
+- [Generally available and preview](#generally-available-and-preview)
+- [Production hardening](#production-hardening)
+- [Open items to confirm](#open-items-to-confirm)
+
+## Contoso's requirements
+
+| Requirement | How the design meets it | Shown live |
+|---|---|---|
+| 1. No training on Contoso data | Models sold by Azure are stateless, and prompts and completions aren't used to train, retrain or improve the base models. The gateway exports telemetry without prompts, completions or tool payloads. | Talk track, with Microsoft's own wording |
+| 2. Everything in the EU Data Zone | Every resource in one EU region; DataZoneStandard deployments; Foundry instant access off; the one external tool server, Microsoft Learn, behind a deploy switch | Region and deployment type in the portals; blocking the external tool server live |
+| 3. Control and spend tracking | Per-project token limits and cost limits on the gateway; Monitoring by caller and model; telemetry to Application Insights with a chargeback query per team; a Cost Management budget; team and cost-centre tags | Budget 403, Monitoring, Cost Management |
+| 4. GitLab | A GitLab pipeline that validates and deploys with workload identity federation; GitLab's MCP server behind the gateway, read-only | Pipeline and MCP server |
+| 5. Microsoft 365 Copilot | Work IQ to ground agents in Microsoft 365, and publishing Foundry agents to Microsoft 365 Copilot and Teams | Talk track |
+
+## Architecture
+
+### Four layers
+
+The design follows the AI Citadel blueprint from [Azure AI Landing Zones](https://github.com/Azure/AI-Landing-Zones):
+
+```mermaid
+flowchart TB
+  subgraph L1["1. Governance hub: Contoso platform team"]
+    gw["Azure AI Gateway<br/>aliases, MCP servers, policies, access"]
+    central["Central Foundry<br/>DataZoneStandard models, guardrail, PII blocklist"]
+  end
+  subgraph L2["2. Agent operations: Contoso teams"]
+    hr["Contoso HR projects"]
+    eng["Contoso Engineering projects"]
+  end
+  subgraph L3["3. Agent management"]
+    mi["Project managed identities<br/>the gateway authorizes each project"]
+  end
+  subgraph L4["4. Security foundation"]
+    sec["Entra ID, Azure RBAC, Azure Policy, Azure Monitor<br/>production: Defender for Cloud, Purview"]
+  end
+  hr --> mi
+  eng --> mi
+  mi --> gw
+  gw --> central
+  sec -.-> L1
+  sec -.-> L2
+```
+
+| Layer | In this design |
+|---|---|
+| 1. Governance hub | The AI Gateway's aliases, policies, MCP servers and access, plus the central models and guardrail |
+| 2. Agent operations | Team projects in Foundry: agents, no model deployments, connections to the gateway |
+| 3. Agent management | Each project's managed identity is the caller the gateway authorizes, per alias and per MCP server |
+| 4. Security foundation | Entra ID, Azure RBAC, the central guardrail and Azure Monitor. In production also Azure Policy, Defender for Cloud and Purview. |
+
+### Hub and spoke on Azure AI Gateway
+
+```mermaid
+flowchart LR
+  subgraph hub["Hub: rg-govern-hub, owned by the Contoso platform team"]
+    gw["Azure AI Gateway<br/>aliases, MCP servers,<br/>policies, access"]
+    foundry["Central Foundry<br/>gpt-5-mini, gpt-5.1, gpt-5.4<br/>DataZoneStandard, guardrail"]
+    hrtools["hr-tools<br/>synthetic MCP server"]
+    appi["Application Insights<br/>and Log Analytics"]
+    gw -- managed identity --> foundry
+    gw -- backend key --> hrtools
+    gw -. telemetry without payloads .-> appi
+  end
+  subgraph spokes["Spokes: rg-govern-spokes, one HR and one Engineering project per person"]
+    hrp["Contoso HR project<br/>general-chat, hr-chat, budget-chat<br/>hr-tools, learn"]
+    engp["Contoso Engineering project<br/>general-chat, eng-chat, budget-chat<br/>learn, gitlab"]
+  end
+  hrp -- project identity --> gw
+  engp -- project identity --> gw
+```
+
+Teams never call a model deployment or a tool directly. Their projects call **aliases** and **MCP servers** on the
+gateway, which forwards to the backends with its own credentials. Microsoft's
+[AI Gateway concepts](https://learn.microsoft.com/azure/ai-gateway/concepts) describe the three relationships:
+administrator to gateway, caller to gateway, and gateway to backend, and "configuring one relationship doesn't grant
+the other permissions."
+
+### Data flow and the EU Data Zone
+
+```mermaid
+flowchart LR
+  user["Contoso user<br/>Foundry portal"]
+  subgraph eu["EU Data Zone: every resource in one EU region, such as Sweden Central"]
+    agent["Agent in a team project"]
+    gw["Azure AI Gateway"]
+    models["Central DataZoneStandard deployments<br/>processed in EU member nations"]
+    hrtools["hr-tools MCP server"]
+    telemetry["Application Insights<br/>Log Analytics"]
+  end
+  subgraph external["Outside the EU Data Zone, optional"]
+    learn["Microsoft Learn MCP<br/>learn.microsoft.com<br/>on by default, -NoLearnMcp"]
+    gitlab["Contoso GitLab MCP<br/>off by default, -GitLabHost"]
+    workiq["Work IQ<br/>talk track, not deployed"]
+  end
+  user --> agent --> gw
+  gw --> models
+  gw --> hrtools
+  gw -. tool calls .-> learn
+  gw -. tool calls .-> gitlab
+  agent -. not deployed .-> workiq
+  gw -. metrics, logs, traces .-> telemetry
+```
+
+Where GitLab sits depends on where Contoso hosts it: GitLab.com, or a self-managed instance that may be in the EU.
+
+## For the CISO
+
+### No training on Contoso data
+
+From [Data, privacy, and security for Models sold by Azure in Microsoft Foundry](https://learn.microsoft.com/azure/foundry/responsible-ai/openai/data-privacy):
+
+> Your prompts (inputs) and completions (outputs), your embeddings, and your training data:
+>
+> - are NOT available to other customers.
+> - are NOT available to OpenAI or other providers of Models sold by Azure.
+> - are NOT used by providers of Models sold by Azure to improve their models or services.
+> - are NOT used to train any generative AI foundation models without your permission or instruction.
+> - Customer Data, Prompts, and Completions are NOT used to improve Microsoft or third-party products or services
+>   without your explicit permission or instruction.
+
+> The models are stateless: no prompts or completions are stored in the model. Additionally, prompts and completions
+> are not used to train, retrain, or improve the base models.
+
+Some features do store data, such as the Responses API and agent conversations. The same page says that data stored
+for these features "is stored at rest in the Foundry resource in the customer's Azure tenant, within the same
+geography as the resource", is encrypted at rest with Microsoft-managed keys by default, with customer-managed keys as
+an option, and "can be deleted by the customer at any time."
+
+The gateway's telemetry exporter has payload capture off ([`telemetry.bicep`](../infra/telemetry.bicep)): Application
+Insights receives metrics, logs and traces with the caller's identity claims, but no prompts, completions or tool
+payloads.
+
+### Abuse monitoring
+
+From [Abuse monitoring](https://learn.microsoft.com/azure/foundry/openai/concepts/abuse-monitoring): classifier
+models check prompts and completions for harmful content, and an abuse monitoring system looks for patterns of use
+that suggest a violation of the Code of Conduct. Flagged prompts and completions are reviewed by automated means by
+default; human review happens only when automated review isn't confident enough or isn't available. Human reviewers
+are authorized Microsoft employees who use Secure Access Workstations with just-in-time approval, and "for Models sold
+by Azure deployed in the European Economic Area, the authorized Microsoft employees are located in the European
+Economic Area." For DataZone deployments, the data privacy page says the abuse monitoring data store is "stored in the
+customer-designated geography."
+
+**Modified abuse monitoring.** For highly sensitive data, "Microsoft allows customers who meet additional Limited
+Access eligibility criteria to apply to modify abuse monitoring" ([application form](https://customervoice.microsoft.com/Pages/ResponsePage.aspx?id=v4j5cvGGr0GRqy180BHbR7en2Ais5pxKtso_Pz4b1_xUOE9MUTFMUlpBNk5IQlZWWkcyUEpWWEhGOCQlQCN0PWcu)).
+Once approved, the data storage and human review described above aren't performed, although automated review may
+still run. Microsoft also announces a change: "For models made available on or after November 1, 2026, Modified Abuse
+Monitoring will no longer be available, beginning on a future date to be announced," with at least 30 days' notice
+per model. Contoso should apply early and plan model upgrades with this in mind.
+
+### EU Data Zone
+
+From the [data privacy page](https://learn.microsoft.com/azure/foundry/responsible-ai/openai/data-privacy):
+
+> If you create a DataZone deployment in a Foundry resource located in a European Union Member Nation, prompts and
+> responses may be processed in that or any other European Union Member Nation. For both Global and DataZone
+> deployment types, any data stored at rest, such as uploaded data, and including the abuse monitoring data store
+> created for Global and DataZone deployments, is stored in the customer-designated geography.
+
+| Component | Where it runs |
+|---|---|
+| Azure AI Gateway | The deployment region (see [open items](#open-items-to-confirm)) |
+| Central Foundry account, DataZoneStandard deployments | The deployment region; inference in EU member nations |
+| Team projects and their agents | The deployment region |
+| `hr-tools` (Container Apps), Log Analytics, Application Insights | The deployment region |
+| Microsoft Learn MCP server | learn.microsoft.com, outside the EU Data Zone. On by default; `-NoLearnMcp` leaves it out, and the gateway can block it centrally in one change. |
+| GitLab MCP server | Contoso's GitLab host. Off by default. |
+| Work IQ | Microsoft 365. Not deployed; see [Microsoft 365 Copilot and Work IQ](#microsoft-365-copilot-and-work-iq). |
+
+`deploy.ps1` accepts only `swedencentral`, `francecentral`, `northeurope` and `westeurope`, the EU regions where
+Azure AI Gateway runs, and the templates reject any other region.
+
+**Instant access off.** [Instant access](https://learn.microsoft.com/azure/foundry/concepts/instant-models) (preview)
+lets a project call models by name without a deployment, and Auto, "model router without a deployment, works in every
+model router region". Neither is pinned to the EU Data Zone; Microsoft's own guidance is that deployments "remain the
+right choice when you need reserved throughput, custom content filters, data residency, or advanced enterprise
+configurations." The hub and spoke accounts therefore carry the documented setting
+`instant: { raiPolicyName: 'Microsoft.DefaultV2', modelAllowList: [] }`, which removes instant models and the
+default Auto model from the team projects. The setting is documented for API version 2026-01-15-preview only, so
+the accounts use that version. In production, administrators "can turn off instant access at the subscription level
+through Azure Policy."
+
+### Identity and RBAC
+
+No one in a team holds a key, and no team project holds a model deployment.
+
+| Identity | Role | Scope |
+|---|---|---|
+| Each person (participant) | Reader | The hub resource group |
+| | Reader | The spoke Foundry account that hosts their projects |
+| | Foundry User | Their own two projects only |
+| Each team project's managed identity | AI Gateway Models User | Each alias of its team |
+| | AI Gateway Tools User | Each MCP server of its team |
+| The gateway's managed identity | Foundry User | The central Foundry account only |
+| | Monitoring Metrics Publisher | The Application Insights data collection rule |
+| Platform team (presenter) | Owner, or Contributor plus Role Based Access Control Administrator | The subscription |
+| GitLab pipeline | The same as the platform team, plus Directory Readers to resolve users | The subscription; the tenant |
+
+- **Managed identities, not keys.** The Foundry accounts, Log Analytics and Application Insights have local
+  (key-based) authentication turned off. Team projects call the gateway with their managed identity, and the gateway
+  calls the central Foundry account with its own. The gateway also supports runtime API keys, but "runtime API keys
+  grant gateway-wide access" ([AI Gateway concepts](https://learn.microsoft.com/azure/ai-gateway/concepts)), so the
+  design uses Entra runtime access scoped to single aliases and MCP servers instead.
+- **Least privilege.** Participants can open their projects, build agents and inspect the hub, but not change it.
+  No participant gets Owner, Contributor, User Access Administrator or Role Based Access Control Administrator on any
+  demo resource; the tests check this in the compiled templates.
+- **Visibility isn't access.** A project's model connection lists aliases that its team can't call, such as
+  `premium-chat`. The gateway refuses them with a 403, because the project's identity holds no role on them.
+- **Secrets.** The key that the gateway sends to `hr-tools` is a secure deployment parameter, a write-only gateway
+  header and a container app secret; Reader exposes none of them.
+
+### PII and content controls
+
+- **Central guardrail.** Every central deployment uses `govern-central-guardrail`: the default harm filters on
+  prompts and completions, jailbreak detection, protected material, and the regex blocklist `govern-pii-patterns` on
+  completions (email addresses and international phone numbers). It runs in synchronous mode, so streamed output is
+  checked before it's returned. A team project's own guardrails don't apply to models it reaches through a
+  connection, which is why the guardrail sits on the central deployments: every team gets it without configuring
+  anything.
+- **Tool controls on the gateway.** `hr_update_salary` is blocked, Microsoft Learn code-sample search is blocked, and
+  every GitLab write tool is blocked. Approving a tool call in the playground doesn't override central policy.
+- **Limits of a regex blocklist.** It blocks anything that looks like an email address or phone number, including
+  false positives, and misses personal data in other forms. In production, combine it with Microsoft Purview data
+  classification and tune it with red-teaming.
+
+### Audit and monitoring
+
+- **Control plane.** The Azure Activity Log records every change to the gateway, its policies, the Foundry
+  resources and role assignments, by user or pipeline identity.
+- **AI Gateway Monitoring.** Requests, tokens and estimated cost by model and caller; policy outcomes such as
+  rate-limited, cost-limited and blocked calls; and single-call traces.
+- **Application Insights.** The gateway exports OpenTelemetry metrics, logs and traces with the caller's tenant,
+  object and application ID claims, without payloads. Log Analytics keeps them for 30 days.
+- **GitLab.** GitLab can record an AI audit event for each MCP tool call; see [GitLab](#gitlab).
+- **Production.** Send the Activity Log and diagnostics to Contoso's central workspace and Microsoft Sentinel, and
+  add Defender for Cloud and Purview; see [Production hardening](#production-hardening).
+
+## For the Head of Platform Engineering
+
+### Hub and spoke on Azure AI Gateway
+
+| Element | In this design |
+|---|---|
+| Model provider | `central-foundry`: the central Foundry account, reached with the gateway's managed identity |
+| Registered models | gpt-5-mini, gpt-5.1, gpt-5.4: DataZoneStandard deployments behind the central guardrail |
+| Aliases | The stable names projects call; see the table below |
+| MCP servers | `hr-tools` (synthetic HR system), `learn` (Microsoft Learn, external), `gitlab` (optional) |
+| Policies | Token limits and cost limits per caller identity on aliases; request rate limits on MCP servers |
+| Access | AI Gateway Models User per alias and AI Gateway Tools User per MCP server, for each project identity |
+
+| Alias | Backend | Who may call it | Policies per project |
+|---|---|---|---|
+| `general-chat` | gpt-5-mini | Every team | 20,000 tokens per minute and USD 1 of estimated spend per day |
+| `hr-chat` | gpt-5-mini | Contoso HR | 40,000 tokens per minute |
+| `eng-chat` | gpt-5.1 | Contoso Engineering | 40,000 tokens per minute |
+| `budget-chat` | gpt-5-mini | Every team | USD 0.01 of estimated spend per hour, to show the limit |
+| `premium-chat` | gpt-5.4 | Nobody: restricted | 5,000 tokens per minute |
+
+Aliases decouple teams from backend models: the platform team can move an alias to a new model version without any
+team changing its agents. Everything here comes from one file, [`catalog.json`](../infra/catalog.json): models,
+aliases and their limits, teams with their aliases, MCP servers and cost centres, and the GitLab tool lists.
+
+### Infrastructure as code
+
+| File | Deploys |
+|---|---|
+| [`hub.bicep`](../infra/hub.bicep) | The gateway, central Foundry account, deployments, guardrail, aliases, MCP servers, `hr-tools`, monitoring |
+| [`spokes.bicep`](../infra/spokes.bicep), [`spoke-account.bicep`](../infra/spoke-account.bicep), [`spoke-project.bicep`](../infra/spoke-project.bicep) | Spoke Foundry accounts and the team projects, with their connections and roles |
+| [`gateway-roles.bicep`](../infra/gateway-roles.bicep) | Runtime roles for one project identity on single aliases and MCP servers |
+| [`telemetry.bicep`](../infra/telemetry.bicep) | The gateway's OpenTelemetry exporter |
+| [`budget.bicep`](../infra/budget.bicep) | The monthly Cost Management budget |
+
+[`deploy.ps1`](../deploy.ps1) uses only the Azure CLI. It checks the region first, resolves participants and stops
+if names would clash, deploys the hub (twice on the first run: Azure preflight rejects a guardrail that references a
+blocklist that doesn't exist yet), then the spokes, telemetry and budgets. Reruns converge: participants keep their
+spoke account, central capacity is never reduced, and the `hr-tools` key is reused. Secure values never appear on a
+command line. [`cleanup.ps1`](../cleanup.ps1) removes an environment completely.
+
+A deployment replaces each alias and MCP server whole, so a rerun restores the values in the catalog and templates.
+Change policies in the portal for experiments; make lasting changes in code.
+
+### Onboarding a team
+
+- **As code (the operating model).** Add the team to [`catalog.json`](../infra/catalog.json) with its aliases,
+  visible aliases, MCP servers and cost centre, add its project prefix to `$GovernTeamPrefixes` in
+  [`govern-common.ps1`](../scripts/govern-common.ps1), and run the pipeline. Every participant gets a project for the
+  new team, with its connections and alias-scoped roles.
+- **In the portal (for a one-off).** Create a project, connect it to the gateway with managed identity
+  authentication, and assign AI Gateway Models User on the aliases it may call. The
+  [hands-on presenter notes](presenter-guide.md#demo-a-onboard-a-team) have the steps.
+
+Either way, onboarding takes a project, a connection and alias-scoped roles: no model deployment and no key.
+
+### Operations
+
+- **Policy changes** take effect within about a minute and apply to every team at once.
+- **Quota.** The central deployments are sized per participant within the free DataZoneStandard quota of the region,
+  between a minimum and a maximum per model (see the catalog).
+- **Scale.** Twelve participants per spoke account, up to 16 accounts; a Foundry resource holds up to 250 projects.
+  Each participant adds about 13 role assignments, within Azure's limit of 4,000 per subscription.
+- **Telemetry and budgets** are optional; the script warns and continues if either can't be set.
+
+## Spend controls
+
+Spend is governed and observed in four places. Cost forecasts aren't part of this design review.
+
+1. **Gateway limits.** Token limits and cost limits per project identity on each alias (table above). A project over
+   its cost limit gets `403 LlmCostQuotaExceeded`; over its token limit, 429.
+2. **Gateway Monitoring.** Estimated cost by model and caller on the AI Gateway portal's Monitoring page.
+3. **Chargeback per team.** The gateway's telemetry in Log Analytics, with
+   [`chargeback.kql`](../infra/chargeback.kql): calls and tokens per team, project, cost centre and alias.
+   `deploy.ps1` writes a copy with every team project's managed identity to `out/`.
+4. **Actual cost.** A monthly Cost Management budget on each demo resource group, with alerts at 50, 80 and 100
+   percent of actual cost and 100 percent of forecast cost, and `team` and `cost-center` tags for showback.
+
+The gateway's figures are estimates. Microsoft's [AI Gateway concepts](https://learn.microsoft.com/azure/ai-gateway/concepts):
+"Estimated model-spend controls help govern usage; provider billing remains the source for actual charges." Token
+spend lands on the central Foundry account, tagged with the platform team's cost centre; team projects carry their
+team's tags, and the chargeback query splits token use by project identity.
+
+## GitLab
+
+### The pipeline
+
+[`.gitlab-ci.yml`](../.gitlab-ci.yml) validates every pipeline: Bicep build and lint, PSScriptAnalyzer, Pester and
+the Python tests. Its `deploy` and `cleanup` jobs run on demand from the default branch, one at a time:
+
+```yaml
+id_tokens:
+  AZURE_FEDERATED_TOKEN:
+    aud: https://gitlab.com
+before_script:
+  - az login --service-principal --username "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID" --federated-token "$AZURE_FEDERATED_TOKEN"
+```
+
+GitLab issues a short-lived ID token per job, and Entra ID exchanges it for an access token because the app
+registration trusts that GitLab project and branch through a federated credential. No secret is stored in GitLab or
+needs rotating. Setup steps: [Deploy from GitLab](../README.md#deploy-from-gitlab). In production, scope the
+pipeline's identity tighter: Contributor plus Role Based Access Control Administrator, constrained so that it can
+only assign the roles this design uses.
+
+### The GitLab MCP server behind the gateway
+
+The [GitLab MCP server](https://docs.gitlab.com/user/model_context_protocol/mcp_server/) is generally available at
+`https://<gitlab host>/api/v4/mcp`. It accepts "an OAuth access token with the `mcp` scope" or "a fine-grained
+personal access token with the MCP tool resource and the Execute permission", and not legacy personal access tokens
+or project and group tokens. With `-GitLabHost`, the demo federates it as the gateway's MCP server `gitlab`:
+
+- **Read-only.** The gateway sends GitLab the `X-Gitlab-Enabled-Mcp-Server-Tools` header, so GitLab lists only the
+  read-only tools in [`catalog.json`](../infra/catalog.json) (projects, search, merge requests, work items,
+  repository files and commits, pipelines and jobs). The gateway allows only those tools and blocks every write tool
+  (`gitlab_save_*`, `gitlab_create_*`, `gitlab_delete_*` and so on), with a request rate limit per project.
+- **Who gets it.** Only Contoso Engineering projects get a `gitlab` connection and AI Gateway Tools User on it.
+- **Whose permissions.** The gateway calls GitLab with one token, and "with a shared backend connection, authorized
+  callers use the permissions of that connection" ([AI Gateway concepts](https://learn.microsoft.com/azure/ai-gateway/concepts)).
+  Use a dedicated GitLab account with the least project access. GitLab still checks it on every call: "Listing a tool
+  does not grant access. Each tool still checks your project and namespace permissions when called."
+- **Audit.** "GitLab records an AI audit event for each tool call that an MCP client makes to the GitLab MCP server"
+  ([Audit AI events](https://docs.gitlab.com/user/ai-governance/ai-audit-events/)). This is in beta, for Premium and
+  Ultimate, behind a feature flag, and needs **Store AI audit events** turned on for the group or project.
+- **The token** goes to Azure as a secure deployment parameter and is a write-only gateway header. It comes from the
+  `GITLAB_MCP_TOKEN` environment variable or a masked GitLab CI/CD variable, never from the repository.
+
+## Microsoft 365 Copilot and Work IQ
+
+A talk track: nothing here is deployed.
+
+- **Work IQ.** "Work IQ is the intelligence layer that grounds Microsoft Copilot and your agents in real-time, shared
+  context across your organization. It captures signals from emails, meetings, files, chats, and business systems"
+  ([Connect agents to Microsoft 365 with Work IQ](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/work-iq)).
+  Contoso's Microsoft 365 Copilot already uses it.
+- **Foundry agents.** They connect through the generally available Work IQ MCP endpoint
+  `https://workiq.svc.cloud.microsoft/mcp`, with delegated Entra authentication and the scope
+  `api://workiq.svc.cloud.microsoft/WorkIQAgent.Ask`. "All requests run in the context of the signed-in user and
+  honor Microsoft 365 permissions", and "Work IQ doesn't support application-only authentication." A Global
+  Administrator completes a one-time tenant setup and admin consent. The built-in `work_iq_preview` tool and the
+  `retrieve` tool are in preview.
+- **Licensing.** For the Work IQ API through MCP, Microsoft lists usage-based billing with Copilot Credits, and says
+  that this path doesn't use connector licensing. Contoso's Microsoft 365 Copilot licences cover Copilot in the
+  Microsoft 365 apps.
+- **Data boundary.** Microsoft's caveat: "When you connect to Work IQ, you might incur costs and data might be sent
+  outside the Azure compliance boundary and processed according to the applicable service terms and data handling
+  policies." Before enabling it, Contoso should check the full request path against its EU requirement and the
+  [EU Data Boundary for Microsoft 365](https://learn.microsoft.com/microsoft-365/enterprise/m365-dr-eu-data-boundary),
+  including whether the tenant allows [Copilot flex routing](https://learn.microsoft.com/microsoft-365/copilot/copilot-flex-routing),
+  under which Copilot prompts, responses and grounding data "may be processed outside the EU Data Boundary" at peak
+  demand ([EU Data Boundary transfers](https://learn.microsoft.com/privacy/eudb/eu-data-boundary-ongoing-partial-transfers)).
+- **Through the gateway?** Not in this demo: Work IQ needs the signed-in user's delegated token, while the demo's
+  gateway connections use project managed identities.
+- **Publishing agents to Microsoft 365 Copilot and Teams.** In the Foundry portal, **Publish** > **Teams and
+  Microsoft Copilot** ([Publish agents](https://learn.microsoft.com/azure/foundry/agents/how-to/publish-copilot)).
+  **Just you** is available at once; **People in your organization** needs approval in the Microsoft 365 admin
+  center, after which the agent appears under **Built by your org**. Microsoft notes that Microsoft 365 and Teams
+  then process and store data, including agent responses, under Microsoft 365 terms, and that portal publishing
+  isn't supported for projects with public network access disabled (use the REST API).
+
+## Generally available and preview
+
+| Component | Status |
+|---|---|
+| Azure AI Gateway (`Microsoft.ApiManagement/aigateways`, API 2026-11-01) | Generally available |
+| Foundry Models with DataZoneStandard deployments, guardrails and blocklists | Generally available |
+| Connected models from AI Gateway in the Foundry portal | Rolling out gradually: check in Contoso's tenant |
+| Foundry instant access | Preview; the account setting that turns it off uses API 2026-01-15-preview |
+| GitLab MCP server | Generally available |
+| GitLab AI audit events for MCP tool calls | Beta |
+| Work IQ MCP endpoint | Generally available; the built-in `work_iq_preview` and `retrieve` tools are in preview |
+| Publishing Foundry agents to Microsoft 365 Copilot and Teams | Documented without a preview label (29 November 2026) |
+
+## Production hardening
+
+- **Azure Policy.** Assign the built-in **Allowed locations** policy with the EU regions only. Deny model deployments
+  that aren't DataZone types, with a custom policy on `Microsoft.CognitiveServices/accounts/deployments/sku.name`
+  (Microsoft's [example](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types#restrict-deployment-types-with-azure-policy)
+  denies one type; use `notIn` with the DataZone types). Restrict models with the built-in
+  [model deployment policies](https://learn.microsoft.com/azure/foundry/how-to/model-deployment-policy), and turn
+  off instant access at the subscription level.
+- **Private networking.** Private endpoints for the Foundry accounts with public network access disabled, the
+  gateway's virtual network connectivity to private backends, and virtual network integration for Foundry Agent
+  Service and the `hr-tools` equivalent.
+- **Defender for Cloud** threat protection for the AI services, and **Microsoft Purview** for data classification,
+  audit and compliance of AI interactions.
+- **Keys and images.** Customer-managed keys for data that Foundry stores, and container images from a private
+  registry in the EU instead of a public registry.
+- **Identity.** Per-user OAuth for GitLab instead of a shared token, Conditional Access for the people who administer
+  the hub, and Privileged Identity Management for the platform team's roles.
+- **Operations.** Separate hub environments for development and production, changes only through the pipeline,
+  budget alerts to action groups, and the Activity Log and diagnostics in Contoso's central workspace and SIEM.
+
+## Open items to confirm
+
+- **Where AI Gateway processes request data.** The gateway resource is in the chosen EU region, but the public AI
+  Gateway documentation we checked doesn't state where request data is processed. Confirm with Microsoft before
+  stating it.
+- **Telemetry resources.** Application Insights creates a managed data collection rule for the gateway's OpenTelemetry
+  export; check its region in the rehearsal.
+- **Agent creation with instant access off**, and the attribute names in the gateway's telemetry for the chargeback
+  query: both are on the [rehearsal checklist](demo-script.md#rehearsal-checklist).
