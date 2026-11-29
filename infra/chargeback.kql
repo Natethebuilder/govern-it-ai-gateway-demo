@@ -1,0 +1,26 @@
+// Contoso AI usage per team and cost centre, from the AI Gateway's OpenTelemetry export to Application Insights.
+// Run it in the hub Log Analytics workspace (Logs). deploy.ps1 writes a copy to out/ with every team project's
+// managed identity listed below.
+// The gateway telemetry has no prompts or completions (payload capture is off). The query finds the caller's object
+// ID (the oid claim) and the gen_ai token counts by attribute name, because the export schema isn't documented
+// publicly: compare its totals with the AI Gateway portal's Monitoring page when you rehearse.
+// Tokens show usage. The gateway's estimated cost is on the Monitoring page; the bill comes from Cost Management.
+let lookback = 7d;
+let projects = datatable(principalId: string, project: string, team: string, costCenter: string)
+[
+    "00000000-0000-0000-0000-000000000000", "example-project", "Contoso HR", "CC-2100"
+];
+union withsource = SourceTable isfuzzy = true *
+| where TimeGenerated > ago(lookback)
+| extend row = tostring(pack_all())
+| where row has "gen_ai"
+| extend principalId = tolower(extract(@'oid\\?"\s*:\s*\\?"([0-9a-fA-F-]{36})', 1, row))
+| extend alias = extract(@'gen_ai\.request\.model\\?"\s*:\s*\\?"([^"\\]+)', 1, row)
+| extend model = extract(@'gen_ai\.response\.model\\?"\s*:\s*\\?"([^"\\]+)', 1, row)
+| extend inputTokens = tolong(extract(@'gen_ai\.usage\.(?:input|prompt)_tokens\\?"\s*:\s*\\?"?(\d+)', 1, row))
+| extend outputTokens = tolong(extract(@'gen_ai\.usage\.(?:output|completion)_tokens\\?"\s*:\s*\\?"?(\d+)', 1, row))
+| where isnotempty(principalId) and (isnotnull(inputTokens) or isnotnull(outputTokens))
+| join kind = leftouter (projects | extend principalId = tolower(principalId)) on principalId
+| summarize calls = count(), inputTokens = sum(inputTokens), outputTokens = sum(outputTokens)
+    by team = coalesce(team, "Unmapped caller"), costCenter = coalesce(costCenter, "-"), project = coalesce(project, principalId), alias, model
+| order by team asc, project asc, alias asc
