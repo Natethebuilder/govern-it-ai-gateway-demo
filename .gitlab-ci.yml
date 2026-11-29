@@ -1,0 +1,85 @@
+# Contoso Govern it demo pipeline.
+# Every pipeline validates the templates and scripts offline. Deploy and cleanup run on demand from the default branch
+# and sign in to Azure with GitLab OIDC and Microsoft Entra workload identity federation: no secret is stored.
+# Setup: README.md, section "Deploy from GitLab".
+
+stages:
+  - validate
+  - deploy
+  - cleanup
+
+variables:
+  GOVERN_LOCATION: swedencentral
+
+# PowerShell 7 comes with the .NET SDK image; the job adds the Azure CLI and Bicep.
+.pwsh-az: &pwsh-az
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  before_script:
+    - curl -sSL https://aka.ms/InstallAzureCLIDeb | bash
+    - az bicep install
+
+validate:
+  <<: *pwsh-az
+  stage: validate
+  script:
+    - pwsh -NoProfile -File tests/Invoke-Validation.ps1
+
+python-tests:
+  stage: validate
+  image: python:3.12-slim
+  script:
+    - pip install --quiet -r hr-tools/requirements.txt -r tests/requirements.txt
+    - python -m unittest discover -s tests -p "test_*.py" -v
+
+# AZURE_CLIENT_ID, AZURE_TENANT_ID and AZURE_SUBSCRIPTION_ID are project CI/CD variables. The audience must match the
+# federated credential on the Entra app registration: use your instance URL on GitLab Self-Managed.
+.azure-oidc: &azure-oidc
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  id_tokens:
+    AZURE_FEDERATED_TOKEN:
+      aud: https://gitlab.com
+  before_script:
+    - curl -sSL https://aka.ms/InstallAzureCLIDeb | bash
+    - az bicep install
+    - az login --service-principal --username "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID" --federated-token "$AZURE_FEDERATED_TOKEN" --allow-no-subscriptions --output none
+    - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $AZURE_CLIENT_ID
+      when: manual
+      allow_failure: true
+  resource_group: govern-demo
+
+deploy:
+  <<: *azure-oidc
+  stage: deploy
+  environment:
+    name: govern-demo
+  script:
+    - |
+      pwsh -NoProfile -Command '
+        $ErrorActionPreference = "Stop"
+        $arguments = @{
+          SubscriptionId = $env:AZURE_SUBSCRIPTION_ID
+          Location = $env:GOVERN_LOCATION
+          Participants = @("$env:GOVERN_PARTICIPANTS" -split "[,; ]+" | Where-Object { $_ })
+        }
+        if ($env:GOVERN_SUFFIX) { $arguments.Suffix = $env:GOVERN_SUFFIX }
+        if ($env:GOVERN_ALERT_EMAIL) { $arguments.AlertEmail = $env:GOVERN_ALERT_EMAIL }
+        if ($env:GITLAB_MCP_HOST) { $arguments.GitLabHost = $env:GITLAB_MCP_HOST }
+        ./deploy.ps1 @arguments
+      '
+
+cleanup:
+  <<: *azure-oidc
+  stage: cleanup
+  environment:
+    name: govern-demo
+    action: stop
+  script:
+    - |
+      pwsh -NoProfile -Command '
+        $ErrorActionPreference = "Stop"
+        $arguments = @{ SubscriptionId = $env:AZURE_SUBSCRIPTION_ID; Confirm = $false }
+        if ($env:GOVERN_SUFFIX) { $arguments.Suffix = $env:GOVERN_SUFFIX }
+        ./cleanup.ps1 @arguments
+      '
