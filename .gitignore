@@ -1,0 +1,20 @@
+# Compiled Bicep and local test output
+*.compiled.json
+build/
+TestResults/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Never commit secrets, tokens or deployment parameter files with values
+*.secret
+*.env
+.env*
+*.parameters.local.json
+
+# Editors and OS
+.DS_Store
+.vscode/
+.idea/
