@@ -171,9 +171,9 @@ If you deployed with `-GitLabHost`:
    limit.
 2. In `eng-<you>`, an agent with the model ending in `/eng-chat` and the tool `eng-<you>-gitlab` (build it during
    the rehearsal). Ask: *List the open merge requests in `<group>/<project>`.* Approve the call. Then ask: *Create an
-   issue in `<group>/<project>` titled Test.* The agent has no tool for it: the gateway holds `create_issue` back,
-   and blocks every other write tool.
-3. Grant the tool live: AI Gateway portal, **MCP servers** > `gitlab`, add `gitlab_create_issue` to the allowed
+   issue in `<group>/<project>` titled Test.* The agent has no tool for it: the gateway holds `save_work_item`
+   back, and blocks every other write tool.
+3. Grant the tool live: AI Gateway portal, **MCP servers** > `gitlab`, add `gitlab_save_work_item` to the allowed
    tools and save. Wait about a minute, start a new chat (otherwise the agent keeps its earlier tool list) and ask
    again. Approve the call: the issue appears in GitLab. Afterwards remove the tool again; the next pipeline run would
    also restore the catalog. The MCP token needs Create on Work Item for this.
@@ -260,7 +260,7 @@ Only a live deployment can confirm these. Work through them on your own tenant b
 11. **GitLab:** CI/CD variables set, the federated credential's issuer and audience are your GitLab URL and its
     subject matches the branch, a validation pipeline passed. With `-GitLabHost`: MCP server access is allowed for
     your top-level group (or, on Self-Managed, the instance), the token works, only the read-only tools appear,
-    creating an issue works only after you allow `gitlab_create_issue` (remove it again afterwards), and audit events
+    creating an issue works only after you allow `gitlab_save_work_item` (remove it again afterwards), and audit events
     appear if you turned them on.
 12. **Work IQ in Copilot Chat (optional):** your account has Microsoft 365 Copilot, and Copilot Chat offers **Work**. A
     day ahead, send yourself an email and save a Word document in OneDrive, both titled `AI governance session prep`,

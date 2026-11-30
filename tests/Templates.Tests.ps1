@@ -193,11 +193,13 @@ Describe 'Bicep templates' {
         foreach ($tool in $script:Catalog['gitlab']['readTools']) {
             ($tool -split '_')[0] | Should -Not -BeIn $writeVerbs -Because "$tool must be read-only"
         }
-        # Grantable write tools reach the gateway, which holds them back until the platform team allows them.
+        # Grantable write tools reach the gateway, which holds them back until the platform team allows them. No block
+        # pattern may match one, so that granting it takes a single change: adding it to the allow list.
         $grantable = @($script:Catalog['gitlab']['grantableTools'])
         foreach ($tool in $grantable) {
             ($tool -split '_')[0] | Should -BeIn $writeVerbs -Because "$tool is a write tool that the platform team grants"
             $tool | Should -Not -BeIn $script:Catalog['gitlab']['readTools']
+            foreach ($pattern in $script:Catalog['gitlab']['blockedTools']) { "gitlab_$tool" | Should -Not -BeLike $pattern }
         }
         "$($gitLab['properties']['endpoints'][0]['authentication']['headers'][1]['value'])" | Should -Match 'grantableTools'
         foreach ($verb in $writeVerbs) {
