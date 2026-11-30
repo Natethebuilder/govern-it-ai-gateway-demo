@@ -565,8 +565,9 @@ resource hrTools 'Microsoft.ApiManagement/aigateways/workspaces/toolServers@2026
 }
 
 // Optional: Contoso's GitLab through its MCP server, read-only by default. GitLab returns only the read-only tools and
-// the grantable ones in the catalog. The gateway allows only the read-only tools, blocks destructive write tools, and
-// holds the grantable ones back until the platform team adds them to the allow list. GitLab checks the token owner's
+// the grantable ones in the catalog. The gateway blocks every write tool. Agents see the grantable ones, but the gateway
+// refuses each call until the platform team removes the tool from the block list. The gateway checks blocks per call,
+// so a grant takes effect at once, whereas Foundry agents cache their tool lists. GitLab checks the token owner's
 // permissions per call.
 #disable-next-line BCP081
 resource gitLabTools 'Microsoft.ApiManagement/aigateways/workspaces/toolServers@2026-11-01' = if (!empty(gitLabHost)) {
@@ -574,11 +575,11 @@ resource gitLabTools 'Microsoft.ApiManagement/aigateways/workspaces/toolServers@
   name: 'gitlab'
   properties: {
     displayName: 'Contoso GitLab (read-only)'
-    description: 'GitLab MCP server at ${gitLabHost}. Read-only tools are allowed; write tools are blocked, or held back until the platform team allows them.'
+    description: 'GitLab MCP server at ${gitLabHost}. Read-only tools are allowed; write tools are blocked until the platform team unblocks them.'
     toolServerType: 'mcp'
     accessState: 'active'
-    allowList: map(catalog.gitlab.readTools, tool => 'gitlab_${tool}')
-    blockList: catalog.gitlab.blockedTools
+    allowList: map(concat(catalog.gitlab.readTools, catalog.gitlab.grantableTools), tool => 'gitlab_${tool}')
+    blockList: concat(catalog.gitlab.blockedTools, map(catalog.gitlab.grantableTools, tool => 'gitlab_${tool}'))
     endpoints: [
       {
         namespace: 'gitlab'

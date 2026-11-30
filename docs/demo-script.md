@@ -170,21 +170,23 @@ If you deployed with `-GitLabHost`:
 1. AI Gateway portal, **MCP servers** > `gitlab`: the allowed read-only tools, the blocked write tools and the rate
    limit.
 2. In `eng-<you>`, an agent with the model ending in `/eng-chat` and the tool `eng-<you>-gitlab` (build it during
-   the rehearsal). Ask: *List the open merge requests in `<group>/<project>`.* Approve the call. Then ask: *Create an
-   issue in `<group>/<project>` titled Test.* The agent has no tool for it: the gateway holds `save_work_item`
-   back, and blocks every other write tool.
-3. Grant the tool live: AI Gateway portal, **MCP servers** > `gitlab`, add `gitlab_save_work_item` to the allowed
-   tools and save. Wait about a minute, start a new chat (otherwise the agent keeps its earlier tool list) and ask
-   again. Approve the call: the issue appears in GitLab. Afterwards remove the tool again; the next pipeline run would
-   also restore the catalog. The MCP token needs Create on Work Item for this.
+   the rehearsal). Ask: *List the open merge requests in `<group>/<project>`.* Approve the call. Then ask: *Create a
+   branch named `onboard-finance` from `main` in `https://gitlab.com/<group>/<project>`* (the full project URL).
+   Approve the call: the gateway refuses it with "Tool 'gitlab_add_branch' is blocked by the gateway". Approving in
+   the playground doesn't override central policy.
+3. Grant the tool live: AI Gateway portal, **MCP servers** > `gitlab` > **Edit**. Under **Tools** > **Blocked
+   tools**, remove `gitlab_add_branch` and select **Save**. It applies within about a minute: explain meanwhile that
+   only this one write tool changes. Start a new chat (the earlier refusal told the agent not to retry), ask again and
+   approve: the branch appears in GitLab under **Code** > **Branches**. Afterwards add `gitlab_add_branch` back to the
+   blocked tools; the next pipeline run would also restore it. The MCP token needs Create on Branch.
 4. GitLab, your group, **AI** > **Governance** > **Audit events**, if you turned it on.
 
 Without `-GitLabHost`, show the `gitlab` tool server in [`hub.bicep`](../infra/hub.bicep) and its tool lists in
 [`catalog.json`](../infra/catalog.json).
 
 Say: "Contoso's agents use GitLab under the same central controls: read-only by default, rate limited, and audited
-by GitLab for each tool call. When Engineering needed to open issues, we granted exactly that one tool, centrally,
-and nothing else came with it."
+by GitLab for each tool call. When Engineering needed their agent to start fix branches, we unblocked exactly that
+one tool, centrally, and nothing else came with it."
 
 ### 10. GitLab.com or GitLab Self-Managed (0:50–0:52)
 
@@ -259,9 +261,10 @@ Only a live deployment can confirm these. Work through them on your own tenant b
     rule shows **Global**, Application Insights created it after `deploy.ps1` ran: rerun the script, or delete it.
 11. **GitLab:** CI/CD variables set, the federated credential's issuer and audience are your GitLab URL and its
     subject matches the branch, a validation pipeline passed. With `-GitLabHost`: MCP server access is allowed for
-    your top-level group (or, on Self-Managed, the instance), the token works, only the read-only tools appear,
-    creating an issue works only after you allow `gitlab_save_work_item` (remove it again afterwards), and audit events
-    appear if you turned them on.
+    your top-level group (or, on Self-Managed, the instance), the token works, only the read-only tools and
+    `gitlab_add_branch` appear, creating a branch is refused until you unblock `gitlab_add_branch` (block it again
+    afterwards, and delete the branch), and audit events appear if you turned them on. After a deploy, Foundry agents
+    can take several minutes to see a changed tool list.
 12. **Work IQ in Copilot Chat (optional):** your account has Microsoft 365 Copilot, and Copilot Chat offers **Work**. A
     day ahead, send yourself an email and save a Word document in OneDrive, both titled `AI governance session prep`,
     with only the agenda and open questions. Run the prompt and check that the answer and its references show only

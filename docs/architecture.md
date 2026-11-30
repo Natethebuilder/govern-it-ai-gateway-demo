@@ -237,7 +237,7 @@ No one in a team holds a key, and no team project holds a model deployment.
   connection, which is why the guardrail sits on the central deployments: every team gets it without configuring
   anything.
 - **Tool controls on the gateway.** `hr_update_salary` is blocked, Microsoft Learn code-sample search is blocked, and
-  every GitLab write tool is blocked, apart from `save_work_item`, which stays off until the platform team allows it.
+  every GitLab write tool is blocked; the platform team can unblock `add_branch` when Engineering needs it.
   Approving a tool call in the playground doesn't override central policy.
 - **Limits of a regex blocklist.** It blocks anything that looks like an email address or phone number, including
   false positives, and misses personal data in other forms. In production, combine it with Microsoft Purview data
@@ -387,11 +387,15 @@ MCP server `gitlab`:
   gateway has a path, leave `-GitLabHost` unset.
 - **Read-only by default.** The gateway sends GitLab the `X-Gitlab-Enabled-Mcp-Server-Tools` header, so GitLab lists
   only the read-only tools in [`catalog.json`](../infra/catalog.json) (projects, search, merge requests, work items,
-  repository files and commits, pipelines and jobs) and `save_work_item`, the one write tool the platform team can
-  grant: it creates or updates work items such as issues. The gateway allows only the read-only tools, blocks the
-  other write tools (`gitlab_save_merge_request*`, `gitlab_delete_*` and so on), and holds `save_work_item` back until
-  the platform team adds it to the allowed tools, with a request rate limit per project. The token's own permissions
-  still apply: with Create but not Update on work items, GitLab refuses edits to existing issues.
+  repository files and commits, pipelines and jobs) and `add_branch`, the one write tool the platform team can
+  grant. The gateway allows these tools, with a request rate limit per project, and blocks every write tool
+  (`gitlab_save_*`, `gitlab_delete_*` and so on), `add_branch` included: agents see it, but the gateway refuses each
+  call until the platform team removes it from the blocked tools. The gateway checks blocks on each call, so a grant
+  applies within about a minute. Granting through the allowed tools instead wouldn't work live: Foundry agents keep
+  their tool lists for several minutes. The token's own permissions still apply: it needs Create on Branch.
+- **Why a branch, not an issue.** Foundry agents send every argument of an MCP tool, empty ones included. GitLab
+  rejects those empty values in its work item and note tools (`save_work_item` and `save_note`), so an agent can't
+  create issues or comments through them. `add_branch` takes only the project, the branch and the source ref.
 - **Who gets it.** Only Contoso Engineering projects get a `gitlab` connection and AI Gateway Tools User on it.
 - **Whose permissions.** The gateway calls GitLab with one token, and "with a shared backend connection, authorized
   callers use the permissions of that connection" ([AI Gateway concepts](https://learn.microsoft.com/azure/ai-gateway/concepts)).

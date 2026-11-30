@@ -104,14 +104,11 @@
       "get_job"
     ],
     "grantableTools": [
-      "save_work_item"
+      "add_branch"
     ],
     "blockedTools": [
-      "gitlab_save_project",
-      "gitlab_save_note",
-      "gitlab_save_merge_request*",
-      "gitlab_save_pipeline*",
-      "gitlab_add_*",
+      "gitlab_save_*",
+      "gitlab_add_commit",
       "gitlab_create_*",
         "gitlab_delete_*",
       "gitlab_accept_*",

@@ -186,15 +186,17 @@ Describe 'Bicep templates' {
         $gitLab = @($servers | Where-Object { $_['name'] -match "'gitlab'" })[0]
         "$($gitLab['condition'])" | Should -Match "parameters\('gitLabHost'\)"
         "$($gitLab['properties']['allowList'])" | Should -Match 'readTools'
+        "$($gitLab['properties']['allowList'])" | Should -Match 'grantableTools'
         "$($gitLab['properties']['blockList'])" | Should -Match 'blockedTools'
+        "$($gitLab['properties']['blockList'])" | Should -Match 'grantableTools'
         $hubArm['parameters']['hrToolsGatewayKey']['type'] | Should -Be 'securestring'
         $hubArm['parameters']['gitLabToken']['type'] | Should -Be 'securestring'
         $writeVerbs = 'save', 'add', 'create', 'delete', 'accept', 'apply', 'fork', 'link', 'manage', 'start', 'send', 'attach'
         foreach ($tool in $script:Catalog['gitlab']['readTools']) {
             ($tool -split '_')[0] | Should -Not -BeIn $writeVerbs -Because "$tool must be read-only"
         }
-        # Grantable write tools reach the gateway, which holds them back until the platform team allows them. No block
-        # pattern may match one, so that granting it takes a single change: adding it to the allow list.
+        # Grantable write tools are allowed but blocked: agents see them, and the gateway refuses each call until the
+        # platform team unblocks the tool. No catalog block pattern may match one, so that unblocking takes one change.
         $grantable = @($script:Catalog['gitlab']['grantableTools'])
         foreach ($tool in $grantable) {
             ($tool -split '_')[0] | Should -BeIn $writeVerbs -Because "$tool is a write tool that the platform team grants"
