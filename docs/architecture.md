@@ -26,7 +26,7 @@ the links for the current text.
 | 2. Everything in the EU Data Zone | Every resource in one EU region; DataZoneStandard deployments; Foundry instant access off; the one external tool server, Microsoft Learn, behind a deploy switch | Region and deployment type in the portals; blocking the external tool server live |
 | 3. Control and spend tracking | Per-project token limits and cost limits on the gateway; Monitoring by caller and model; telemetry to Application Insights with a chargeback query per team; a Cost Management budget; team and cost-centre tags | Budget 403, Monitoring, Cost Management |
 | 4. GitLab | A GitLab pipeline that validates and deploys with workload identity federation; GitLab's MCP server behind the gateway, read-only | Pipeline and MCP server |
-| 5. Microsoft 365 Copilot | Work IQ to ground agents in Microsoft 365, and publishing Foundry agents to Microsoft 365 Copilot and Teams | Talk track |
+| 5. Microsoft 365 Copilot | Work IQ to ground agents in Microsoft 365, and publishing Foundry agents to Microsoft 365 Copilot and Teams | Work IQ in Microsoft 365 Copilot Chat; the Foundry integration as a talk track |
 
 ## Architecture
 
@@ -107,7 +107,7 @@ flowchart LR
   subgraph external["Outside the EU Data Zone, optional"]
     learn["Microsoft Learn MCP<br/>learn.microsoft.com<br/>on by default, -NoLearnMcp"]
     gitlab["Contoso GitLab MCP<br/>off by default, -GitLabHost"]
-    workiq["Work IQ<br/>talk track, not deployed"]
+    workiq["Work IQ<br/>not deployed"]
   end
   user --> agent --> gw
   gw --> models
@@ -418,7 +418,8 @@ and it can use self-hosted models
 
 ## Microsoft 365 Copilot and Work IQ
 
-A talk track: nothing here is deployed.
+Nothing here is deployed. The demo shows Work IQ live in Microsoft 365 Copilot Chat; the Foundry integration below is
+described, not shown.
 
 - **Work IQ.** "Work IQ is the intelligence layer that grounds Microsoft Copilot and your agents in real-time, shared
   context across your organization. It captures signals from emails, meetings, files, chats, and business systems"

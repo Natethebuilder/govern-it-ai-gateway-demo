@@ -26,7 +26,7 @@ remove it with another.
 - **Central controls.** A guardrail with a regex PII blocklist on the central deployments, blocked tools, a restricted
   model, per-project token limits and cost limits, and a live policy change that applies to every team at once.
 - **Contoso's requirements.** No training on Contoso data, everything in the EU Data Zone, control and spend tracking,
-  GitLab (pipeline and MCP server), and Microsoft 365 Copilot with Work IQ as a talk track. See
+  GitLab (pipeline and MCP server), and Microsoft 365 Copilot with Work IQ, shown live in Copilot Chat. See
   [Architecture](docs/architecture.md).
 
 ## Prerequisites
