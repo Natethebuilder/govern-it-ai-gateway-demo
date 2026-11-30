@@ -26,6 +26,16 @@ Describe 'Project names' {
         Get-GovernUserName 'alex_fabrikam.com#EXT#@contoso.onmicrosoft.com' | Should -BeExactly 'alex_fabrikam.com#ext#'
     }
 
+    It 'takes a participant given as upn=objectId without a directory lookup' {
+        $participant = ConvertFrom-GovernParticipantPair "Nathan@Contoso.com=$script:ObjectId"
+        $participant.ObjectId | Should -BeExactly $script:ObjectId
+        $participant.UserPrincipalName | Should -BeExactly 'Nathan@Contoso.com'
+        $participant.Projects.hr | Should -BeExactly 'hr-nathan'
+        ConvertFrom-GovernParticipantPair 'nathan@contoso.com' | Should -BeNullOrEmpty
+        ConvertFrom-GovernParticipantPair $script:ObjectId | Should -BeNullOrEmpty
+        { ConvertFrom-GovernParticipantPair 'nathan@contoso.com=not-an-id' } | Should -Throw '*object ID*'
+    }
+
     It 'shortens a user name with <Case> to a sanitised prefix and 4 hex characters of the object ID hash' -ForEach @(
         @{ Case = 'dots'; UserName = 'jordan.lee'; Part = 'jordan-lee' }
         @{ Case = 'upper case'; UserName = 'Labuser-0015'; Part = 'labuser-0015' }

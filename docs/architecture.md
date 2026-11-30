@@ -213,7 +213,7 @@ No one in a team holds a key, and no team project holds a model deployment.
 | The gateway's managed identity | Foundry User | The central Foundry account only |
 | | Monitoring Metrics Publisher | The Application Insights data collection rule |
 | Platform team (presenter) | Owner, or Contributor plus Role Based Access Control Administrator | The subscription |
-| GitLab pipeline | The same as the platform team, plus Directory Readers to resolve users | The subscription; the tenant |
+| GitLab pipeline | The same as the platform team. Directory Readers only to resolve participants by name; `upn=objectId` participants need no directory access | The subscription |
 
 - **Managed identities, not keys.** The Foundry accounts, Log Analytics and Application Insights have local
   (key-based) authentication turned off. Team projects call the gateway with their managed identity, and the gateway

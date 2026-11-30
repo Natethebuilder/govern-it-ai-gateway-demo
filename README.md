@@ -133,10 +133,12 @@ GitLab ID token and Microsoft Entra workload identity federation, so no secret i
    ```
 
 3. Give the service principal Owner on the subscription, or Contributor plus Role Based Access Control
-   Administrator, and let it read users so it can resolve participants: the Directory Readers role in Entra ID, or
-   the Microsoft Graph `User.Read.All` application permission with admin consent.
+   Administrator. To resolve participants by name it also needs to read users: the Directory Readers role in Entra
+   ID, or the Microsoft Graph `User.Read.All` application permission with admin consent. It needs neither if you give
+   each participant as `upn=objectId` in step 4.
 4. In GitLab, under **Settings** > **CI/CD** > **Variables**, set `AZURE_CLIENT_ID` (the app ID), `AZURE_TENANT_ID`,
-   `AZURE_SUBSCRIPTION_ID` and `GOVERN_PARTICIPANTS` (comma-separated user principal names). Optional:
+   `AZURE_SUBSCRIPTION_ID` and `GOVERN_PARTICIPANTS`: comma-separated user principal names, or `upn=objectId` pairs
+   such as `alex@contoso.com=00000000-0000-0000-0000-000000000000`. Optional:
    `GOVERN_LOCATION`, `GOVERN_SUFFIX`, `GOVERN_ALERT_EMAIL`, and `GITLAB_MCP_HOST` with a masked, protected
    `GITLAB_MCP_TOKEN`. Never commit tokens to the repository.
 5. Run the pipeline on the default branch and start the `deploy` job.

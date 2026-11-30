@@ -65,6 +65,13 @@ function Get-GovernParticipant([string]$ObjectId, [string]$UserName, [string]$Us
     }
 }
 
+# A participant given as '<user principal name>=<object ID>' needs no directory lookup, so a pipeline identity that
+# can't read users can still deploy. Any other value returns nothing, and deploy.ps1 looks it up in Microsoft Entra ID.
+function ConvertFrom-GovernParticipantPair([string]$Value) {
+    if ($Value -notmatch '^(?<upn>[^=\s]+@[^=\s]+)=(?<id>[^=\s]+)$') { return $null }
+    Get-GovernParticipant -ObjectId $Matches['id'] -UserName (Get-GovernUserName $Matches['upn']) -UserPrincipalName $Matches['upn']
+}
+
 # Resource names of one demo environment. The suffix separates environments in one subscription.
 function Get-GovernEnvironment([string]$SubscriptionId, [string]$Suffix = '') {
     $subscription = $SubscriptionId.Trim().ToLowerInvariant()

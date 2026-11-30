@@ -31,7 +31,8 @@ param(
     [ValidateSet('swedencentral', 'francecentral', 'northeurope', 'westeurope')]
     [string]$Location = 'swedencentral',
 
-    # Participants as user principal names or object IDs of users in this tenant. Default: you.
+    # Participants as user principal names or object IDs of users in this tenant, or as upn=objectId pairs, which
+    # need no directory lookup (for a pipeline identity that can't read users). Default: you.
     [string[]]$Participants = @(),
 
     # Short name for a separate demo environment in the same subscription, such as rehearsal.
@@ -70,6 +71,8 @@ $containerAppsApi = '2025-01-01'
 $stamp = [DateTime]::UtcNow.ToString('yyyyMMddHHmmss')
 
 function Resolve-GovernParticipant([string]$Value) {
+    $pair = ConvertFrom-GovernParticipantPair $Value
+    if ($null -ne $pair) { return $pair }
     try {
         $user = Invoke-GovernAz -Arguments @('ad', 'user', 'show', '--id', $Value, '--output', 'json')
     } catch {
@@ -300,7 +303,7 @@ if ($subscription['tenantId'] -ne $account['tenantId']) {
 $inputs = @($Participants | ForEach-Object { $_ -split '[,;\s]+' } | Where-Object { $_ })
 if ($inputs.Count -eq 0) {
     if ($account['user']['type'] -ne 'user') {
-        throw 'You are signed in as a service principal: pass -Participants with the user principal names or object IDs of the participants.'
+        throw 'You are signed in as a service principal: pass -Participants with the user principal names or object IDs of the participants, or with upn=objectId pairs if it cannot read users.'
     }
     $inputs = @((Invoke-GovernAz -Arguments @('ad', 'signed-in-user', 'show', '--output', 'json'))['id'])
 }
