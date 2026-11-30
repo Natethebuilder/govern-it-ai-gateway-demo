@@ -26,7 +26,7 @@ the links for the current text.
 | 2. Everything in the EU Data Zone | Every resource in one EU region; DataZoneStandard deployments; Foundry instant access off; the one external tool server, Microsoft Learn, behind a deploy switch | Region and deployment type in the portals; blocking the external tool server live |
 | 3. Control and spend tracking | Per-project token limits and cost limits on the gateway; Monitoring by caller and model; telemetry to Application Insights with a chargeback query per team; a Cost Management budget; team and cost-centre tags | Budget 403, Monitoring, Cost Management |
 | 4. GitLab | A GitLab pipeline that validates and deploys with workload identity federation; GitLab's MCP server behind the gateway, read-only | Pipeline and MCP server |
-| 5. Microsoft 365 Copilot | Work IQ to ground agents in Microsoft 365, and publishing Foundry agents to Microsoft 365 Copilot and Teams | Work IQ in Microsoft 365 Copilot Chat; the Foundry integration as a talk track |
+| 5. Microsoft 365 Copilot | Work IQ to ground agents in Microsoft 365, and publishing Foundry agents to Microsoft 365 Copilot and Teams | Talk track: why Foundry agents, and what Contoso needs to set up |
 
 ## Architecture
 
@@ -418,22 +418,12 @@ and it can use self-hosted models
 
 ## Microsoft 365 Copilot and Work IQ
 
-Nothing here is deployed. The demo shows Work IQ live in Microsoft 365 Copilot Chat; the Foundry integration below is
-described, not shown.
+Nothing here is deployed in the demo environment.
 
 - **Work IQ.** "Work IQ is the intelligence layer that grounds Microsoft Copilot and your agents in real-time, shared
   context across your organization. It captures signals from emails, meetings, files, chats, and business systems"
   ([Connect agents to Microsoft 365 with Work IQ](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/work-iq)).
   Contoso's Microsoft 365 Copilot already uses it.
-- **Foundry agents.** They connect through the generally available Work IQ MCP endpoint
-  `https://workiq.svc.cloud.microsoft/mcp`, with delegated Entra authentication and the scope
-  `api://workiq.svc.cloud.microsoft/WorkIQAgent.Ask`. "All requests run in the context of the signed-in user and
-  honor Microsoft 365 permissions", and "Work IQ doesn't support application-only authentication." A Global
-  Administrator completes a one-time tenant setup and admin consent. The built-in `work_iq_preview` tool and the
-  `retrieve` tool are in preview.
-- **Licensing.** For the Work IQ API through MCP, Microsoft lists usage-based billing with Copilot Credits, and says
-  that this path doesn't use connector licensing. Contoso's Microsoft 365 Copilot licences cover Copilot in the
-  Microsoft 365 apps.
 - **Data boundary.** Microsoft's caveat: "When you connect to Work IQ, you might incur costs and data might be sent
   outside the Azure compliance boundary and processed according to the applicable service terms and data handling
   policies." Before enabling it, Contoso should check the full request path against its EU requirement and the
@@ -449,6 +439,50 @@ described, not shown.
   center, after which the agent appears under **Built by your org**. Microsoft notes that Microsoft 365 and Teams
   then process and store data, including agent responses, under Microsoft 365 terms, and that portal publishing
   isn't supported for projects with public network access disabled (use the REST API).
+
+### Why Foundry agents, when Contoso already has Microsoft 365 Copilot
+
+Contoso's Microsoft 365 Copilot already uses Work IQ over its email, meetings, files and chats. Foundry agents use the
+same layer and add Contoso's own agents on top:
+
+- **The same Microsoft 365 context, already governed.** Agents call Work IQ as the signed-in user, and "Microsoft 365
+  permissions, sensitivity labels, and compliance policies are enforced automatically", with "no need to manage vector
+  stores, data sync jobs, or custom compliance enforcement"
+  ([Work IQ API overview](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/api-overview)). The
+  permissions and labels Contoso set up for Copilot carry over.
+- **Contoso's own agents.** Their own instructions, Contoso's tools behind the gateway, such as GitLab and the HR
+  system, and the central models in the EU Data Zone.
+- **Central governance.** The agents' model calls and their other tools go through Contoso's AI Gateway, with its
+  guardrail, PII blocklist, token and cost limits, team-scoped access and monitoring.
+- **Back where people work.** Agents can be published to Microsoft 365 Copilot and Teams, so employees use them in the
+  Copilot they already have.
+
+### What Contoso needs to do
+
+1. **Billing.** Set up usage-based billing for Copilot Credits with an Azure subscription, and a spending policy that
+   covers the Work IQ API and the users who'll call it
+   ([Enable Work IQ](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/enable-work-iq),
+   [Copilot Credits](https://learn.microsoft.com/microsoft-365/copilot/usage-based-billing-overview-copilot-credits)).
+   Contoso's Microsoft 365 Copilot licences meet the per-user licence that Microsoft's
+   [quickstart](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/mcp/quickstart/foundry)
+   lists; the Work IQ calls themselves are billed per use: "You pay for use of the Work IQ API through a usage-based
+   model that uses Copilot Credits"
+   ([Work IQ API overview](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/api-overview)).
+   Without billing, Work IQ calls return 403.
+2. **Enable Work IQ, once.** A Global Administrator, activated just in time in Privileged Identity Management, creates
+   the Work IQ service principal: `az ad sp create --id fdcc1f02-fc51-4226-8753-f668596af7f7`.
+3. **Register the app.** A single-tenant app registration with a client secret and the delegated Work IQ permission
+   `WorkIQAgent.Ask`, with tenant-wide admin consent from a Global Administrator. This "gives your Entra admin
+   explicit control over which applications can retrieve Microsoft 365 data through Work IQ."
+4. **Connect it in Foundry.** Someone with Foundry Project Manager on the project selects **Tools** > **Connect a
+   tool** > **Catalog** > **Work IQ MCP**, with the endpoint `https://workiq.svc.cloud.microsoft/mcp`, the app's
+   client ID and secret, the tenant's Entra authorize and token URLs, and the scopes
+   `api://workiq.svc.cloud.microsoft/WorkIQAgent.Ask offline_access`. Then add the connection's OAuth redirect URL to
+   the app registration.
+5. **Add it to agents.** Add the Work IQ MCP tool to an agent. Users and the agent's identity need Foundry User on the
+   project, and each user may be asked to sign in and consent the first time. "Work IQ doesn't support
+   application-only authentication."
+6. **Check the data path** against the EU requirement first; see **Data boundary** above.
 
 ## Generally available and preview
 
@@ -492,3 +526,6 @@ described, not shown.
   export; check its region in the rehearsal.
 - **Agent creation with instant access off**, and the attribute names in the gateway's telemetry for the chargeback
   query: both are on the [rehearsal checklist](demo-script.md#rehearsal-checklist).
+- **Work IQ with connected models.** Microsoft's Work IQ quickstart assumes a project with a deployed model, but this
+  design's team projects only have the gateway's connected models. Confirm that agents on connected models can call
+  the Work IQ tool before relying on it.

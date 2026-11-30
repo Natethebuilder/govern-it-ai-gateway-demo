@@ -31,8 +31,8 @@ meeting, sign in and open these tabs in order:
 9. GitLab: the project with `.gitlab-ci.yml`, **Build** > **Pipelines**.
 10. Microsoft Entra admin center: the pipeline's app registration, **Certificates & secrets** > **Federated
     credentials**.
-11. [Microsoft 365 Copilot Chat](https://m365.cloud.microsoft/chat), signed in with your Microsoft 365 account and
-    set to **Work**. Use a separate browser profile if your Azure portals use another account.
+11. Optional: [Microsoft 365 Copilot Chat](https://m365.cloud.microsoft/chat), signed in with your Microsoft 365
+    account and set to **Work**. Use a separate browser profile if your Azure portals use another account.
 
 Don't use `budget-chat` in the hour before the meeting: its limit is per hour, and you need it fresh for the demo.
 Close notifications and zoom the browser to 125%.
@@ -190,23 +190,25 @@ run by GitLab, and hosted in an EU region if you choose."
 
 ### 11. Microsoft 365 Copilot and Work IQ (0:52–0:55)
 
-Live, in about a minute, with your own Microsoft 365 account; nothing is deployed for it.
+Talk track; see [the architecture](architecture.md#microsoft-365-copilot-and-work-iq).
 
-1. In [Microsoft 365 Copilot Chat](https://m365.cloud.microsoft/chat), select **Work**.
-2. Ask: *Summarize the email and the document I prepared for the AI governance session.* Copilot answers from your
-   mailbox and OneDrive, with references.
+Say: "I can't show Work IQ in a Foundry agent today: it needs a one-time setup by your Global Administrator and
+Copilot Credits billing in your tenant. Here's why it's worth it, and what it takes."
 
-Say: "This is Work IQ: Copilot grounded in my emails, meetings, files and chats, and it only shows data I'm allowed to
-access. Your Foundry agents can use the same layer."
+- **Why Foundry, when you already have Microsoft 365 Copilot:** your Copilot already uses Work IQ over your email,
+  meetings, files and chats. Foundry agents use the same layer, as the signed-in user, with the same permissions and
+  labels, and add your own agents: your instructions, your tools such as GitLab, the central models in the EU Data
+  Zone, and the gateway's controls. You can publish them back into Microsoft 365 Copilot and Teams.
+- **What it takes** ([steps](architecture.md#what-contoso-needs-to-do)): Copilot Credits billing with a spending
+  policy for the Work IQ API, because agents' Work IQ calls are billed per use; a Global Administrator enables Work IQ
+  and consents to an app registration once; a Work IQ MCP connection in the Foundry project; then the tool on agents.
+- **Data boundary:** data may leave the Azure compliance boundary and is processed under Microsoft 365 terms, so
+  check it against your EU requirement and the Microsoft 365 EU Data Boundary, including Copilot flex routing.
 
-Then the talk track; see [the architecture](architecture.md#microsoft-365-copilot-and-work-iq):
-
-- Foundry agents can use it through the generally available Work IQ MCP endpoint, as the signed-in user, with
-  Microsoft 365 permissions honoured. A Global Administrator consents once.
-- Microsoft's caveat: data may leave the Azure compliance boundary and is processed under Microsoft 365 terms, so
-  check it against Contoso's EU requirement and the Microsoft 365 EU Data Boundary, including Copilot flex routing.
-- Foundry agents can be published to Microsoft 365 Copilot and Teams: **Publish** > **Teams and Microsoft
-  Copilot**, with Microsoft 365 admin approval for the whole organization.
+Optional, only if you're comfortable showing your own mailbox: in
+[Microsoft 365 Copilot Chat](https://m365.cloud.microsoft/chat), select **Work** and ask *Summarize the email and the
+document I prepared for the AI governance session.* Say: "This is Work IQ grounding Copilot, and it only shows data
+I'm allowed to access."
 
 ## 0:55–1:00 Questions
 
@@ -220,7 +222,7 @@ Then the talk track; see [the architecture](architecture.md#microsoft-365-copilo
 | How do we onboard a team? | Add it to the catalog and run the pipeline; see [onboarding](architecture.md#onboarding-a-team). |
 | What about portal changes? | They're for quick changes; a pipeline run restores the code's values. |
 | What does it cost? | Out of scope today; you'll get that separately. |
-| Can you show Work IQ in a Foundry agent? | Not in this demo tenant: it needs a Global Administrator's consent and Copilot licensing in the tenant that holds the Microsoft 365 data. The setup is in the [architecture](architecture.md#microsoft-365-copilot-and-work-iq). |
+| Can you show Work IQ in a Foundry agent? | Not today: it needs your Global Administrator's one-time setup and Copilot Credits billing in your tenant. The steps are in the [architecture](architecture.md#what-contoso-needs-to-do). |
 
 ## Rehearsal checklist
 
@@ -250,11 +252,11 @@ Only a live deployment can confirm these. Work through them on your own tenant b
     subject matches the branch, a validation pipeline passed. With `-GitLabHost`: MCP server access is allowed for
     your top-level group (or, on Self-Managed, the instance), the token works, only the read-only tools appear, a
     write tool is blocked, and audit events appear if you turned them on.
-12. **Work IQ:** your account has Microsoft 365 Copilot, and Copilot Chat offers **Work**. A day ahead, send yourself
-    an email and save a Word document in OneDrive, both titled `AI governance session prep`, with only the agenda and
-    open questions. Run the prompt and check that the answer and its references show only that content. It's your
-    real mailbox on screen: if anything internal or about another customer appears, narrow the prompt or show a
-    screenshot instead.
+12. **Work IQ in Copilot Chat (optional):** your account has Microsoft 365 Copilot, and Copilot Chat offers **Work**. A
+    day ahead, send yourself an email and save a Word document in OneDrive, both titled `AI governance session prep`,
+    with only the agenda and open questions. Run the prompt and check that the answer and its references show only
+    that content. It's your real mailbox on screen: if anything internal or about another customer appears, narrow the
+    prompt or show a screenshot instead.
 13. **Network:** your network allows ai.azure.com, ai.gateway.azure.com, portal.azure.com, m365.cloud.microsoft and
     your GitLab host.
 14. **Fallback screenshots** of each live moment, in case a portal is slow on the day.
