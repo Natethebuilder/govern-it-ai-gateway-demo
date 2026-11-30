@@ -20,7 +20,8 @@ In this script, `<you>` is the project name part that `deploy.ps1` printed for y
 Deploy a day ahead and work through the [rehearsal checklist](#rehearsal-checklist). Thirty minutes before the
 meeting, sign in and open these tabs in order:
 
-1. [Architecture](architecture.md) on GitHub, or your slides.
+1. The [slides](https://natethebuilder.github.io/govern-it-ai-gateway-demo/) (source on the `slides` branch), or
+   [Architecture](architecture.md) on GitHub.
 2. Azure portal: `rg-govern-hub`, resource list.
 3. Foundry portal: the `platform` project in the central Foundry account, **Build** > **Models** > **Deployments**.
 4. Foundry portal: `hr-<you>`, **Build** > **Agents**.
@@ -46,7 +47,8 @@ Microsoft 365 Copilot." Ask each of them what matters most: data and access (CIS
 
 ## 0:05–0:25 Architecture deep dive
 
-Walk through [architecture.md](architecture.md).
+Present slides 1–14 of the [deck](https://natethebuilder.github.io/govern-it-ai-gateway-demo/); they follow this table row
+by row, ending on the hand-off to the demo. Or walk through [architecture.md](architecture.md).
 
 | Time | Show | Say |
 |---|---|---|
