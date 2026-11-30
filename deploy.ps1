@@ -250,6 +250,25 @@ function Invoke-GovernBudget([string]$ResourceGroupName) {
     }
 }
 
+# Application Insights creates a Failure Anomalies smart detection rule with each new component, and "Failure Anomalies
+# is a global service, so rule location is created on the global location". The demo keeps every resource in its EU
+# region and doesn't use the rule, so each run deletes it, with its default action group. Optional: a failure warns.
+function Invoke-GovernSmartDetectionRemoval {
+    try {
+        $targets = @(Invoke-GovernAz -Arguments @('resource', 'list', '--resource-group', $names.HubResourceGroupName,
+                '--subscription', $SubscriptionId, '--output', 'json') | Where-Object {
+            $_ -and ("$($_['type'])" -ieq 'Microsoft.AlertsManagement/smartDetectorAlertRules' -or
+                ("$($_['type'])" -ieq 'Microsoft.Insights/actionGroups' -and "$($_['name'])" -eq 'Application Insights Smart Detection'))
+        })
+        foreach ($resource in $targets) {
+            $null = Invoke-GovernAz -Arguments @('resource', 'delete', '--ids', $resource['id'])
+            Write-GovernInfo "Deleted '$($resource['name'])', which Application Insights creates in the global location."
+        }
+    } catch {
+        Write-Warning "The global Failure Anomalies rule in $($names.HubResourceGroupName) wasn't deleted: $($_.Exception.Message) Delete it there, or rerun deploy.ps1."
+    }
+}
+
 # Writes the chargeback query with every team project's managed identity, and returns its path.
 function Write-GovernChargebackQuery([object[]]$Projects) {
     $teams = @{}
@@ -478,6 +497,7 @@ $spokes = Invoke-GovernDeployment -ResourceGroupName $names.SpokesResourceGroupN
 
 Write-GovernInfo 'Connecting the gateway telemetry to Application Insights (up to 10 minutes)...'
 $telemetryReady = Connect-GovernTelemetry -HubOutputs $hub
+Invoke-GovernSmartDetectionRemoval
 Write-GovernInfo 'Setting the monthly Cost Management budgets...'
 $budgetGroups = @(foreach ($group in $names.HubResourceGroupName, $names.SpokesResourceGroupName) { if (Invoke-GovernBudget -ResourceGroupName $group) { $group } })
 $queryPath = ''

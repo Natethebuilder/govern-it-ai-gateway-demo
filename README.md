@@ -80,8 +80,9 @@ projects `hr-<name>` and `eng-<name>`, where `<name>` is the lowercase part of t
 name longer than 20 characters, or with anything besides letters, digits and hyphens, becomes a shortened prefix plus
 4 characters from a hash of the object ID. It stops if two participants would share projects. Then it registers the
 resource providers, checks the region for AI Gateway, DataZoneStandard models and quota, purges soft-deleted Foundry
-accounts with its names, deploys the hub and the spokes, connects the gateway telemetry to Application Insights, sets
-the budgets and writes a chargeback query to `out/`.
+accounts with its names, deploys the hub and the spokes, connects the gateway telemetry to Application Insights,
+deletes the global Failure Anomalies alert rule that Application Insights creates, sets the budgets and writes a
+chargeback query to `out/`.
 
 **Secrets.** The script generates the key that the gateway sends to `hr-tools` and never prints it. Secure values go
 to Azure in a temporary parameters file that only you can read (mode 0600 on macOS and Linux), which it deletes after

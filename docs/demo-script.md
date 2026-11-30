@@ -247,7 +247,8 @@ Only a live deployment can confirm these. Work through them on your own tenant b
 9. **Live policy change:** blocking `learn` takes effect within about a minute, and setting it back to **Active**
    restores it.
 10. **EU proof:** every resource in your region, including the data collection rule that Application Insights
-    created for the gateway telemetry; the deployment type shows Data Zone Standard.
+    created for the gateway telemetry; the deployment type shows Data Zone Standard. If a **Failure Anomalies** alert
+    rule shows **Global**, Application Insights created it after `deploy.ps1` ran: rerun the script, or delete it.
 11. **GitLab:** CI/CD variables set, the federated credential's issuer and audience are your GitLab URL and its
     subject matches the branch, a validation pipeline passed. With `-GitLabHost`: MCP server access is allowed for
     your top-level group (or, on Self-Managed, the instance), the token works, only the read-only tools appear, a

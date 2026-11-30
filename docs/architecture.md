@@ -181,6 +181,7 @@ From the [data privacy page](https://learn.microsoft.com/azure/foundry/responsib
 | Central Foundry account, DataZoneStandard deployments | The deployment region; inference in EU member nations |
 | Team projects and their agents | The deployment region |
 | `hr-tools` (Container Apps), Log Analytics, Application Insights | The deployment region |
+| Application Insights smart detection | Global: "Failure Anomalies is a global service" ([Microsoft](https://learn.microsoft.com/azure/azure-monitor/alerts/proactive-arm-config#failure-anomalies-alert-rule)). Application Insights creates its rule automatically, and `deploy.ps1` deletes it. |
 | Microsoft Learn MCP server | learn.microsoft.com, outside the EU Data Zone. On by default; `-NoLearnMcp` leaves it out, and the gateway can block it centrally in one change. |
 | GitLab MCP server | Contoso's GitLab host. Off by default. |
 | Work IQ | Microsoft 365. Not deployed; see [Microsoft 365 Copilot and Work IQ](#microsoft-365-copilot-and-work-iq). |
