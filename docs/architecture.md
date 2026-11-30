@@ -4,7 +4,8 @@ For Contoso's CISO and Head of Platform Engineering. This document maps Contoso'
 the demo deploys, and says what's generally available, what's in preview and what a production rollout adds. The
 [demo script](demo-script.md) walks through it live.
 
-Quotes come from Microsoft and GitLab documentation, read on 29 November 2026; follow the links for the current text.
+Quotes come from Microsoft and GitLab documentation and the GitLab handbook, read on 29 and 30 November 2026; follow
+the links for the current text.
 
 - [Contoso's requirements](#contosos-requirements)
 - [Architecture](#architecture)
@@ -117,7 +118,8 @@ flowchart LR
   gw -. metrics, logs, traces .-> telemetry
 ```
 
-Where GitLab sits depends on where Contoso hosts it: GitLab.com, or a self-managed instance that may be in the EU.
+Where GitLab sits depends on how Contoso hosts it: GitLab.com, or a Self-Managed instance that may be in the EU. See
+[GitLab.com or GitLab Self-Managed](#gitlabcom-or-gitlab-self-managed).
 
 ## For the CISO
 
@@ -344,24 +346,41 @@ the Python tests. Its `deploy` and `cleanup` jobs run on demand from the default
 ```yaml
 id_tokens:
   AZURE_FEDERATED_TOKEN:
-    aud: https://gitlab.com
+    aud: $CI_SERVER_URL
 before_script:
   - az login --service-principal --username "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID" --federated-token "$AZURE_FEDERATED_TOKEN"
 ```
 
 GitLab issues a short-lived ID token per job, and Entra ID exchanges it for an access token because the app
-registration trusts that GitLab project and branch through a federated credential. No secret is stored in GitLab or
-needs rotating. Setup steps: [Deploy from GitLab](../README.md#deploy-from-gitlab). In production, scope the
-pipeline's identity tighter: Contributor plus Role Based Access Control Administrator, constrained so that it can
-only assign the roles this design uses.
+registration trusts that GitLab project and branch through a federated credential. The credential's issuer and
+audience are the GitLab URL: `https://gitlab.com`, or on GitLab Self-Managed the instance, such as
+`https://gitlab.contoso.com`. The job requests its token for the same URL (`$CI_SERVER_URL`), so one pipeline file
+works on both. No secret is stored in GitLab or needs rotating. Setup steps:
+[Deploy from GitLab](../README.md#deploy-from-gitlab). In production, scope the pipeline's identity tighter:
+Contributor plus Role Based Access Control Administrator, constrained so that it can only assign the roles this
+design uses.
+
+On GitLab Self-Managed, GitLab's prerequisite applies: "Your GitLab instance must be publicly accessible over the
+internet as Azure must connect to the GitLab OIDC endpoint"
+([Configure OpenID Connect in Azure](https://docs.gitlab.com/ci/cloud_services/azure/)). For an internal-only
+instance, run the `deploy` and `cleanup` jobs on a GitLab Runner hosted in Azure that signs in with its managed
+identity instead ([`az login --identity`](https://learn.microsoft.com/cli/azure/authenticate-azure-cli-managed-identity)):
+there's still no secret to store.
 
 ### The GitLab MCP server behind the gateway
 
-The [GitLab MCP server](https://docs.gitlab.com/user/model_context_protocol/mcp_server/) is generally available at
-`https://<gitlab host>/api/v4/mcp`. It accepts "an OAuth access token with the `mcp` scope" or "a fine-grained
-personal access token with the MCP tool resource and the Execute permission", and not legacy personal access tokens
-or project and group tokens. With `-GitLabHost`, the demo federates it as the gateway's MCP server `gitlab`:
+The [GitLab MCP server](https://docs.gitlab.com/user/model_context_protocol/mcp_server/) is generally available on
+GitLab.com, GitLab Self-Managed and GitLab Dedicated, at `https://<gitlab host>/api/v4/mcp`. It accepts "an OAuth
+access token with the `mcp` scope" or "a fine-grained personal access token with the MCP tool resource and the
+Execute permission", and not legacy personal access tokens or project and group tokens. With `-GitLabHost`
+(`gitlab.com`, or on Self-Managed the instance, such as `gitlab.contoso.com`), the demo federates it as the gateway's
+MCP server `gitlab`:
 
+- **Access first.** Access to the MCP server must be allowed: on GitLab.com for the top-level group, and on GitLab
+  Self-Managed by an administrator for the instance
+  ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)). On Self-Managed,
+  the AI Gateway must also reach `https://gitlab.contoso.com/api/v4/mcp`: an internal-only instance needs a network
+  path from the gateway, and until it has one, leave `-GitLabHost` unset.
 - **Read-only.** The gateway sends GitLab the `X-Gitlab-Enabled-Mcp-Server-Tools` header, so GitLab lists only the
   read-only tools in [`catalog.json`](../infra/catalog.json) (projects, search, merge requests, work items,
   repository files and commits, pipelines and jobs). The gateway allows only those tools and blocks every write tool
@@ -376,6 +395,24 @@ or project and group tokens. With `-GitLabHost`, the demo federates it as the ga
   Ultimate, behind a feature flag, and needs **Store AI audit events** turned on for the group or project.
 - **The token** goes to Azure as a secure deployment parameter and is a write-only gateway header. It comes from the
   `GITLAB_MCP_TOKEN` environment variable or a masked GitLab CI/CD variable, never from the repository.
+
+### GitLab.com or GitLab Self-Managed
+
+Contoso is still adopting GitLab. This design works with either; this is how they compare for it.
+
+| Aspect | GitLab.com | GitLab Self-Managed |
+|---|---|---|
+| Where code is hosted | **Con:** "primarily hosted in Google Cloud Platform's (GCP) `us-east1` region" ([GitLab](https://handbook.gitlab.com/handbook/engineering/infrastructure-platforms/production/architecture/)) | **Pro:** wherever Contoso chooses, for example on Azure in Sweden Central ([Install GitLab on Azure](https://docs.gitlab.com/install/azure/)) |
+| Who runs and upgrades it | **Pro:** GitLab "hosts and manages" it ([offerings](https://docs.gitlab.com/subscriptions/choosing_subscription/)) | **Con:** Contoso has to "install, administer, and maintain" it ([offerings](https://docs.gitlab.com/subscriptions/choosing_subscription/)); self-hosted GitLab Duo Agent Platform needs GitLab 18.8 or later ([self-hosted models](https://docs.gitlab.com/administration/gitlab_duo_self_hosted/)) |
+| GitLab Duo with Contoso's own Foundry models | **Con:** no. Duo uses GitLab-managed models through GitLab's cloud AI Gateway, which "is not a data residency solution" ([AI Gateway](https://docs.gitlab.com/administration/gitlab_duo/gateway/)) | **Pro:** yes, with self-hosted models, such as [GPT-5.1 on Azure OpenAI](https://docs.gitlab.com/administration/gitlab_duo_self_hosted/supported_models_and_hardware_requirements/), behind a self-hosted AI Gateway; Premium or Ultimate ([self-hosted models](https://docs.gitlab.com/administration/gitlab_duo_self_hosted/)) |
+| Pipeline sign-in to Azure | **Pro:** OIDC works out of the box ([Configure OpenID Connect in Azure](https://docs.gitlab.com/ci/cloud_services/azure/)) | **Con:** Azure must reach the instance's OIDC endpoint over the internet; otherwise use a runner hosted in Azure with a managed identity ([the pipeline](#the-pipeline)) |
+| GitLab MCP server behind the Azure AI Gateway | **Pro:** reachable as is; access is allowed per top-level group ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)) | **Con:** an administrator allows it for the instance, and the gateway needs a network path to it ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)) |
+
+[GitLab Dedicated](https://docs.gitlab.com/subscriptions/gitlab_dedicated/) is a middle option: a single-tenant
+instance that GitLab hosts and maintains, in an AWS region Contoso chooses, including EU regions such as Frankfurt and
+Stockholm ([regions](https://docs.gitlab.com/administration/dedicated/create_instance/data_residency_high_availability/)),
+and it can use self-hosted models
+([self-hosted models on Dedicated](https://docs.gitlab.com/administration/dedicated/configure_instance/dedicated_self_hosted_models/)).
 
 ## Microsoft 365 Copilot and Work IQ
 

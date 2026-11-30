@@ -31,13 +31,17 @@ python-tests:
     - pip install --quiet -r hr-tools/requirements.txt -r tests/requirements.txt
     - python -m unittest discover -s tests -p "test_*.py" -v
 
-# AZURE_CLIENT_ID, AZURE_TENANT_ID and AZURE_SUBSCRIPTION_ID are project CI/CD variables. The audience must match the
-# federated credential on the Entra app registration: use your instance URL on GitLab Self-Managed.
+# AZURE_CLIENT_ID, AZURE_TENANT_ID and AZURE_SUBSCRIPTION_ID are project CI/CD variables. The token's audience is the
+# GitLab URL ($CI_SERVER_URL): https://gitlab.com, or on GitLab Self-Managed the instance, such as
+# https://gitlab.contoso.com. The federated credential on the Entra app registration uses the same URL as issuer and
+# audience. On Self-Managed, Azure must reach the instance's OIDC endpoint over the internet. For an internal-only
+# instance, run these jobs on a GitLab Runner hosted in Azure and sign in with its managed identity
+# (az login --identity) instead of the ID token.
 .azure-oidc: &azure-oidc
   image: mcr.microsoft.com/dotnet/sdk:10.0
   id_tokens:
     AZURE_FEDERATED_TOKEN:
-      aud: https://gitlab.com
+      aud: $CI_SERVER_URL
   before_script:
     - curl -sSL https://aka.ms/InstallAzureCLIDeb | bash
     - az bicep install

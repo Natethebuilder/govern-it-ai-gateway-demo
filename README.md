@@ -64,12 +64,16 @@ project.
 | `-AlertEmail` | None | Email address for the Cost Management budget alerts |
 | `-MonthlyBudget` | `50` | Monthly budget for each demo resource group, in your billing currency |
 | `-NoLearnMcp` | Off | Leaves out the public Microsoft Learn MCP server, so no tool call leaves the EU Data Zone |
-| `-GitLabHost` | None | Federates the GitLab MCP server of that host, such as `gitlab.com`, with read-only tools |
+| `-GitLabHost` | None | Federates the GitLab MCP server of that host, such as `gitlab.com`, or `gitlab.contoso.com` on GitLab Self-Managed, with read-only tools |
 | `-EnableInstantAccess` | Off | Keeps Foundry instant access and the Auto model on: the fallback if agent creation needs it |
 
 With `-GitLabHost`, the script reads the GitLab token from the `GITLAB_MCP_TOKEN` environment variable, or asks for
 it without echoing it. Use a fine-grained personal access token with the MCP tool resource and the Execute permission,
 or an OAuth token with the `mcp` scope; GitLab rejects legacy personal access tokens and project or group tokens.
+Access to the MCP server must be [allowed](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)
+first: on GitLab.com for the top-level group, and on GitLab Self-Managed by an administrator for the instance. On
+Self-Managed, the AI Gateway must also reach `https://<instance>/api/v4/mcp`; if the instance is internal only and
+the gateway has no network path to it, leave `-GitLabHost` unset.
 
 **What the script does.** It checks your sign-in, resolves each participant with `az ad user show`, and names their
 projects `hr-<name>` and `eng-<name>`, where `<name>` is the lowercase part of their sign-in name before the @. A
@@ -114,8 +118,9 @@ GitLab ID token and Microsoft Entra workload identity federation, so no secret i
    az ad sp create --id $appId
    ```
 
-2. Add a federated credential for the project's default branch. Use your instance URL instead of `https://gitlab.com`
-   on GitLab Self-Managed, in both `issuer` and `audiences`, and in `aud` in `.gitlab-ci.yml`:
+2. Add a federated credential for the project's default branch, with your GitLab URL as `issuer` and in `audiences`:
+   `https://gitlab.com`, or on GitLab Self-Managed the instance, such as `https://gitlab.contoso.com`. The pipeline
+   requests its token for the same URL (`$CI_SERVER_URL`), so `.gitlab-ci.yml` works on both unchanged:
 
    ```bash
    az ad app federated-credential create --id $appId --parameters '{
@@ -134,6 +139,12 @@ GitLab ID token and Microsoft Entra workload identity federation, so no secret i
    `GOVERN_LOCATION`, `GOVERN_SUFFIX`, `GOVERN_ALERT_EMAIL`, and `GITLAB_MCP_HOST` with a masked, protected
    `GITLAB_MCP_TOKEN`. Never commit tokens to the repository.
 5. Run the pipeline on the default branch and start the `deploy` job.
+
+On GitLab Self-Managed, GitLab's prerequisite applies: "Your GitLab instance must be publicly accessible over the
+internet as Azure must connect to the GitLab OIDC endpoint." For an internal-only instance, run the `deploy` and
+`cleanup` jobs on a GitLab Runner hosted in Azure instead, and have them sign in with the runner's managed identity
+([`az login --identity`](https://learn.microsoft.com/cli/azure/authenticate-azure-cli-managed-identity)): give that
+identity the roles in step 3 instead of creating an app registration. No secret is stored either way.
 
 GitLab's guide for the same setup: [Configure OpenID Connect in Azure](https://docs.gitlab.com/ci/cloud_services/azure/).
 

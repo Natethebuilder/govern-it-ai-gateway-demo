@@ -148,18 +148,18 @@ question; afterwards remove only that tool from the blocked list, so `hr_update_
 
 ## 0:45–0:55 GitLab and Microsoft 365 Copilot
 
-### 8. The GitLab pipeline (0:45–0:48)
+### 8. The GitLab pipeline (0:45–0:47)
 
 1. GitLab: open `.gitlab-ci.yml`. Point at the `validate` stage and at the `deploy` job's `id_tokens` and
    `az login --federated-token`.
-2. Entra admin center: the app registration's federated credential: GitLab as issuer, the project and branch as
-   subject.
+2. Entra admin center: the app registration's federated credential: your GitLab URL as issuer and audience, the
+   project and branch as subject.
 3. GitLab, **Build** > **Pipelines**: a passed validation and the manual `deploy` job.
 
 Say: "The whole hub is code, validated on every change. The pipeline signs in to Azure with a short-lived token per
 job; there's no secret in GitLab to leak or rotate."
 
-### 9. GitLab MCP server behind the gateway (0:48–0:51)
+### 9. GitLab MCP server behind the gateway (0:47–0:50)
 
 If you deployed with `-GitLabHost`:
 
@@ -176,7 +176,17 @@ Without `-GitLabHost`, show the `gitlab` tool server in [`hub.bicep`](../infra/h
 Say: "Contoso's agents use GitLab under the same central controls: read-only, rate limited, and audited by GitLab
 for each tool call."
 
-### 10. Microsoft 365 Copilot and Work IQ (0:51–0:55)
+### 10. GitLab.com or GitLab Self-Managed (0:50–0:52)
+
+Show the [comparison table](architecture.md#gitlabcom-or-gitlab-self-managed).
+
+Say: "You're still choosing how to host GitLab, and this design works either way. GitLab.com is run by GitLab and
+primarily hosted in the US. Self-Managed runs where you choose, such as Azure in Sweden Central, and GitLab Duo can
+use your own Foundry models there. But you run and upgrade it, and Azure has to reach it, or you add a runner and a
+network path in Azure. GitLab Dedicated sits in between: single-tenant, run by GitLab, and hosted in an EU region
+if you choose."
+
+### 11. Microsoft 365 Copilot and Work IQ (0:52–0:55)
 
 Talk track, nothing to click; see [the architecture](architecture.md#microsoft-365-copilot-and-work-iq):
 
@@ -225,9 +235,10 @@ Only a live deployment can confirm these. Work through them on your own tenant b
    restores it.
 10. **EU proof:** every resource in your region, including the data collection rule that Application Insights
     created for the gateway telemetry; the deployment type shows Data Zone Standard.
-11. **GitLab:** CI/CD variables set, the federated credential's subject matches the branch, a validation pipeline
-    passed. With `-GitLabHost`: the token works, only the read-only tools appear, a write tool is blocked, and
-    audit events appear if you turned them on.
+11. **GitLab:** CI/CD variables set, the federated credential's issuer and audience are your GitLab URL and its
+    subject matches the branch, a validation pipeline passed. With `-GitLabHost`: MCP server access is allowed for
+    your top-level group (or, on Self-Managed, the instance), the token works, only the read-only tools appear, a
+    write tool is blocked, and audit events appear if you turned them on.
 12. **Network:** your network allows ai.azure.com, ai.gateway.azure.com, portal.azure.com and your GitLab host.
 13. **Fallback screenshots** of each live moment, in case a portal is slow on the day.
 
