@@ -171,7 +171,8 @@ If you deployed with `-GitLabHost`:
    limit.
 2. In `eng-<you>`, an agent with the model ending in `/eng-chat` and the tool `eng-<you>-gitlab` (build it during
    the rehearsal). Ask: *List the open merge requests in `<group>/<project>`.* Approve the call. Then ask: *Create an
-   issue in `<group>/<project>` titled Test.* The gateway blocks it.
+   issue in `<group>/<project>` titled Test.* The agent has no tool for it: GitLab returns only the read tools that
+   the gateway asks for, and the gateway's block list stops any write tool that might appear.
 3. GitLab, your group, **AI** > **Governance** > **Audit events**, if you turned it on.
 
 Without `-GitLabHost`, show the `gitlab` tool server in [`hub.bicep`](../infra/hub.bicep) and its tool lists in

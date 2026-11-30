@@ -69,7 +69,10 @@ project.
 
 With `-GitLabHost`, the script reads the GitLab token from the `GITLAB_MCP_TOKEN` environment variable, or asks for
 it without echoing it. Use a fine-grained personal access token with the MCP tool resource and the Execute permission,
-or an OAuth token with the `mcp` scope; GitLab rejects legacy personal access tokens and project or group tokens.
+or an OAuth token with the `mcp` scope; GitLab rejects legacy personal access tokens and project or group tokens. Give
+a fine-grained token Read on the resources the read tools use, too: Project, Merge Request, Work Item, Namespace,
+Repository, Code, Branch, Commit, Pipeline and Job. Without them, GitLab returns empty results or
+`insufficient_granular_scope`.
 Access to the MCP server must be [allowed](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)
 first: on GitLab.com for the top-level group, and on GitLab Self-Managed by an administrator for the instance. On
 Self-Managed, the AI Gateway must also reach `https://<instance>/api/v4/mcp`; if the instance is internal only and
