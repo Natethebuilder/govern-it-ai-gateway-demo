@@ -1,0 +1,113 @@
+.stage {
+  position: absolute;
+  top: 0;
+  height: 152px;
+  padding: 18px 20px;
+  border: 1px solid var(--cx-line);
+  border-radius: 12px;
+  background: var(--cx-card);
+  box-shadow: var(--cx-shadow);
+}
+
+/* Human review is conditional, so it is drawn dashed. */
+.human {
+  border: 1.5px dashed var(--cx-line-2);
+  background: var(--cx-paper);
+  box-shadow: none;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--cx-blue);
+}
+
+.badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  height: 22px;
+  font-size: 11px;
+}
+
+.stageTitle {
+  margin-top: 12px !important;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+.stageText {
+  margin-top: 6px !important;
+  font-size: 14px;
+  line-height: 1.42;
+  color: var(--cx-muted);
+}
+
+.store {
+  position: absolute;
+  left: 0;
+  top: 176px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 14.5px;
+  color: var(--cx-muted);
+}
+
+.panel {
+  position: absolute;
+  top: 452px;
+  width: 560px;
+  height: 186px;
+  padding: 22px 26px;
+  border: 1px solid var(--cx-line);
+  border-radius: 14px;
+  background: var(--cx-card);
+  box-shadow: var(--cx-shadow);
+}
+
+.notice {
+  border-color: color-mix(in srgb, var(--cx-amber) 35%, var(--cx-line));
+  background: linear-gradient(0deg, var(--cx-card), var(--cx-card)) padding-box;
+}
+
+.notice::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 14px 0 0 14px;
+  background: var(--cx-amber);
+}
+
+.panelTitle {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+.notice .panelTitle {
+  color: var(--cx-amber);
+}
+
+.panelText {
+  margin-top: 8px !important;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--cx-muted);
+}
+
+.noticeQuote {
+  margin-top: 8px !important;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--cx-text);
+}
+
+.noticeQuote + .panelText {
+  margin-top: 6px !important;
+}

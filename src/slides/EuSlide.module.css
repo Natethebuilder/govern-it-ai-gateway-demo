@@ -1,0 +1,161 @@
+.zone {
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 812px;
+  height: 382px;
+  border: 1.5px dashed color-mix(in srgb, var(--cx-blue) 55%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--cx-blue) 4%, transparent);
+}
+
+.zoneLabel {
+  position: absolute;
+  left: 20px;
+  top: 362px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cx-blue);
+}
+
+.outsideLabel {
+  position: absolute;
+  left: 868px;
+  top: 24px;
+}
+
+.node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 14px;
+  border: 1px solid var(--cx-line);
+  border-radius: 10px;
+  background: var(--cx-card);
+  box-shadow: var(--cx-shadow);
+}
+
+.nodeName {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.nodeDetail {
+  margin-top: 2px !important;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--cx-muted);
+}
+
+.gateway {
+  border-color: transparent;
+  background: var(--cx-blue);
+  box-shadow: 0 0 0 4px var(--cx-blue-2), var(--cx-shadow-lift);
+  color: #fff;
+}
+
+.gateway .nodeDetail {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.quiet {
+  border-style: dashed;
+  background: var(--cx-paper);
+  box-shadow: none;
+}
+
+.learn {
+  border: 1.5px dashed color-mix(in srgb, var(--cx-amber) 70%, transparent);
+  background: var(--cx-amber-2);
+  box-shadow: none;
+}
+
+.learn .nodeName {
+  color: var(--cx-amber);
+}
+
+.optional {
+  border: 1.5px dashed var(--cx-line-2);
+  background: transparent;
+  box-shadow: none;
+}
+
+.optional .nodeName {
+  color: var(--cx-muted);
+}
+
+.block {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--cx-red);
+  box-shadow: 0 0 0 4px var(--cx-paper), 0 0 0 5px color-mix(in srgb, var(--cx-red) 35%, transparent);
+  color: #fff;
+}
+
+.blockLabel {
+  position: absolute;
+  left: 868px;
+  top: 142px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--cx-red);
+}
+
+.openItem {
+  position: absolute;
+  left: 868px;
+  top: 340px;
+  width: 284px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--cx-faint);
+}
+
+.strip {
+  position: absolute;
+  left: 0;
+  top: 414px;
+  display: flex;
+  gap: 48px;
+  font-size: 14px;
+  color: var(--cx-muted);
+}
+
+.strip p {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--cx-text);
+}
+
+/*
+ * The external tool server gets two calls, then the platform team blocks it:
+ * the flow stops and the block appears. Exports show the blocked state.
+ */
+:global(.slide.active) .learnPacket.learnPacket {
+  animation-iteration-count: 2;
+}
+
+:global(.slide.active) .block.block {
+  animation-delay: 7.9s;
+}
+
+:global(.slide.active) .blockLabel.blockLabel {
+  animation-delay: 8.1s;
+}

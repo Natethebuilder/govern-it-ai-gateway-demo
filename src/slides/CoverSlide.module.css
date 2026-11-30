@@ -1,0 +1,48 @@
+.cover {
+  background:
+    radial-gradient(ellipse 60% 70% at 72% 50%, rgba(31, 79, 209, 0.16), transparent 70%),
+    var(--cx-ink);
+}
+
+.brand {
+  position: absolute;
+  left: 64px;
+  top: 52px;
+  color: #fff;
+}
+
+.text {
+  position: absolute;
+  left: 64px;
+  top: 206px;
+  width: 560px;
+}
+
+.title {
+  font-size: 58px;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.038em;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.lede {
+  margin-top: 26px !important;
+  max-width: 500px;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--cx-d-muted);
+  text-wrap: pretty;
+}
+
+.audience {
+  position: absolute;
+  left: 64px;
+  bottom: 52px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cx-d-muted);
+}

@@ -1,0 +1,325 @@
+.steps {
+  position: absolute;
+  left: 64px;
+  top: 220px;
+  width: 1152px;
+  height: 340px;
+}
+
+.card {
+  position: absolute;
+  top: 0;
+  width: 264px;
+  height: 340px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--cx-line);
+  border-radius: 14px;
+  background: var(--cx-card);
+  box-shadow: var(--cx-shadow);
+}
+
+.card:nth-of-type(1) { left: 0; }
+.card:nth-of-type(2) { left: 296px; }
+.card:nth-of-type(3) { left: 592px; }
+.card:nth-of-type(4) { left: 888px; }
+
+.arrow {
+  position: absolute;
+  top: 58px;
+  color: var(--cx-faint);
+}
+
+.visual {
+  position: relative;
+  width: 226px;
+  height: 116px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--cx-paper);
+}
+
+.verb {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 16px !important;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cx-blue);
+}
+
+.verb span {
+  color: var(--cx-faint);
+}
+
+.cardTitle {
+  margin-top: 8px !important;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.cardText {
+  margin-top: 6px !important;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cx-muted);
+}
+
+.tags {
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.tags :global(.cx-pill) {
+  height: 22px;
+  font-size: 11px;
+}
+
+/* ── Limit meter ── */
+.meter {
+  position: absolute;
+  inset: 0;
+}
+
+.track {
+  position: absolute;
+  left: 14px;
+  right: 30px;
+  top: 58px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--cx-line);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cx-amber) 55%, transparent), var(--cx-amber));
+}
+
+.meter :global(.cx-grow-x) {
+  animation-duration: 2.2s !important;
+}
+
+.limitLine {
+  position: absolute;
+  right: 29px;
+  top: 40px;
+  height: 44px;
+  border-left: 1.5px dashed var(--cx-red);
+}
+
+.limitLabel {
+  position: absolute;
+  right: 36px;
+  top: 34px;
+  font-size: 10px;
+  color: var(--cx-red);
+}
+
+.meterLabel {
+  position: absolute;
+  left: 14px;
+  top: 76px;
+  font-size: 10px;
+  color: var(--cx-muted);
+}
+
+.stamp {
+  position: absolute;
+  right: 12px;
+  top: 84px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--cx-red);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ── Bars by model and caller ── */
+.bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+  padding: 0 14px 12px;
+}
+
+.barGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.barRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 70px;
+}
+
+.bar {
+  width: 20px;
+  border-radius: 4px 4px 0 0;
+}
+
+.hr {
+  background: var(--cx-blue);
+}
+
+.eng {
+  background: var(--cx-violet);
+}
+
+.barLabel {
+  font-size: 10px;
+  color: var(--cx-muted);
+}
+
+.key {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: auto;
+  padding-bottom: 22px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--cx-muted);
+}
+
+.key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key i,
+.centres i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* ── Chargeback split ── */
+.split {
+  position: absolute;
+  inset: 0;
+  padding: 26px 14px 0;
+}
+
+.splitBar {
+  display: flex;
+  gap: 3px;
+  height: 16px;
+}
+
+.hrSeg,
+.engSeg {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.hrSeg {
+  width: 56%;
+  background: var(--cx-blue);
+}
+
+.engSeg {
+  flex: 1;
+  background: var(--cx-violet);
+}
+
+.centres {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px !important;
+  font-size: 11.5px;
+  color: var(--cx-muted);
+}
+
+.centres li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.centres :global(.cx-mono) {
+  font-size: 10.5px;
+  color: var(--cx-text);
+}
+
+/* ── Budget chart ── */
+.chart {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.level {
+  stroke: var(--cx-line-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.levelLabel {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--cx-muted);
+}
+
+.spendLine {
+  fill: none;
+  stroke: var(--cx-blue);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.alert {
+  fill: var(--cx-amber);
+  stroke: var(--cx-paper);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.endDot {
+  fill: var(--cx-blue);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.quote {
+  position: absolute;
+  left: 64px;
+  top: 590px;
+  font-size: 15px;
+  color: var(--cx-muted);
+}
+
+.source {
+  margin-left: 12px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cx-faint);
+}

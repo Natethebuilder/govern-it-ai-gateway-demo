@@ -1,0 +1,3 @@
+@import '@deckio/deck-engine/styles/global.css';
+@import '@deckio/deck-engine/themes/light.css';
+@import './themes/contoso.css';

@@ -1,0 +1,99 @@
+.tick {
+  position: absolute;
+  top: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--cx-muted);
+}
+
+.tickEnd {
+  text-align: right;
+}
+
+.segment {
+  position: absolute;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--cx-line-2);
+}
+
+.current {
+  background: var(--cx-blue);
+  box-shadow: 0 0 0 4px var(--cx-blue-2);
+}
+
+.cards {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 216px);
+  justify-content: space-between;
+}
+
+.cardCell {
+  min-width: 0;
+}
+
+.card {
+  position: relative;
+  height: 196px;
+  padding: 20px 20px 18px;
+  border: 1px solid var(--cx-line);
+  border-radius: 12px;
+  background: var(--cx-card);
+  box-shadow: var(--cx-shadow);
+}
+
+.cardNow {
+  border-color: color-mix(in srgb, var(--cx-blue) 45%, transparent);
+  box-shadow: 0 0 0 4px var(--cx-blue-2), var(--cx-shadow);
+}
+
+.minutes {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cx-faint);
+}
+
+.minutes span {
+  margin-right: 2px;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  color: var(--cx-text);
+}
+
+.cardNow .minutes span {
+  color: var(--cx-blue);
+}
+
+.cardTitle {
+  margin-top: 14px !important;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+}
+
+.cardText {
+  margin-top: 8px !important;
+  font-size: 14.5px;
+  line-height: 1.42;
+  color: var(--cx-muted);
+}
+
+.now {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  height: 22px;
+  background: var(--cx-blue);
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
