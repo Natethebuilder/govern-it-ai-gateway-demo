@@ -379,8 +379,10 @@ MCP server `gitlab`:
 - **Access first.** Access to the MCP server must be allowed: on GitLab.com for the top-level group, and on GitLab
   Self-Managed by an administrator for the instance
   ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)). On Self-Managed,
-  the AI Gateway must also reach `https://gitlab.contoso.com/api/v4/mcp`: an internal-only instance needs a network
-  path from the gateway, and until it has one, leave `-GitLabHost` unset.
+  the AI Gateway must also reach `https://gitlab.contoso.com/api/v4/mcp`. For an internal-only instance, that's a
+  private network path: AI Gateway supports "virtual network connectivity for private backends"
+  ([AI Gateway](https://learn.microsoft.com/azure/ai-gateway/overview)). This demo doesn't set one up, so until the
+  gateway has a path, leave `-GitLabHost` unset.
 - **Read-only.** The gateway sends GitLab the `X-Gitlab-Enabled-Mcp-Server-Tools` header, so GitLab lists only the
   read-only tools in [`catalog.json`](../infra/catalog.json) (projects, search, merge requests, work items,
   repository files and commits, pipelines and jobs). The gateway allows only those tools and blocks every write tool
@@ -402,11 +404,11 @@ Contoso is still adopting GitLab. This design works with either; this is how the
 
 | Aspect | GitLab.com | GitLab Self-Managed |
 |---|---|---|
-| Where code is hosted | **Con:** "primarily hosted in Google Cloud Platform's (GCP) `us-east1` region" ([GitLab](https://handbook.gitlab.com/handbook/engineering/infrastructure-platforms/production/architecture/)) | **Pro:** wherever Contoso chooses, for example on Azure in Sweden Central ([Install GitLab on Azure](https://docs.gitlab.com/install/azure/)) |
+| Where code is hosted | **Con:** one shared service, "primarily hosted in Google Cloud Platform's (GCP) `us-east1` region" ([GitLab](https://handbook.gitlab.com/handbook/engineering/infrastructure-platforms/production/architecture/)); choosing a region is only a possible future feature ([Cells](https://handbook.gitlab.com/handbook/engineering/architecture/design-documents/cells/)). GitLab-run hosting in the EU is GitLab Dedicated (below) | **Pro:** wherever Contoso chooses, for example on Azure in Sweden Central ([Install GitLab on Azure](https://docs.gitlab.com/install/azure/)) |
 | Who runs and upgrades it | **Pro:** GitLab "hosts and manages" it ([offerings](https://docs.gitlab.com/subscriptions/choosing_subscription/)) | **Con:** Contoso has to "install, administer, and maintain" it ([offerings](https://docs.gitlab.com/subscriptions/choosing_subscription/)); self-hosted GitLab Duo Agent Platform needs GitLab 18.8 or later ([self-hosted models](https://docs.gitlab.com/administration/gitlab_duo_self_hosted/)) |
 | GitLab Duo with Contoso's own Foundry models | **Con:** no. Duo uses GitLab-managed models through GitLab's cloud AI Gateway, which "is not a data residency solution" ([AI Gateway](https://docs.gitlab.com/administration/gitlab_duo/gateway/)) | **Pro:** yes, with self-hosted models, such as [GPT-5.1 on Azure OpenAI](https://docs.gitlab.com/administration/gitlab_duo_self_hosted/supported_models_and_hardware_requirements/), behind a self-hosted AI Gateway; Premium or Ultimate ([self-hosted models](https://docs.gitlab.com/administration/gitlab_duo_self_hosted/)) |
 | Pipeline sign-in to Azure | **Pro:** OIDC works out of the box ([Configure OpenID Connect in Azure](https://docs.gitlab.com/ci/cloud_services/azure/)) | **Con:** Azure must reach the instance's OIDC endpoint over the internet; otherwise use a runner hosted in Azure with a managed identity ([the pipeline](#the-pipeline)) |
-| GitLab MCP server behind the Azure AI Gateway | **Pro:** reachable as is; access is allowed per top-level group ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)) | **Con:** an administrator allows it for the instance, and the gateway needs a network path to it ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)) |
+| GitLab MCP server behind the Azure AI Gateway | **Pro:** reachable as is; access is allowed per top-level group ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)) | **Con:** an administrator allows it for the instance ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)), and an internal-only instance needs a private network path from the gateway, which AI Gateway supports ([AI Gateway](https://learn.microsoft.com/azure/ai-gateway/overview)) |
 
 [GitLab Dedicated](https://docs.gitlab.com/subscriptions/gitlab_dedicated/) is a middle option: a single-tenant
 instance that GitLab hosts and maintains, in an AWS region Contoso chooses, including EU regions such as Frankfurt and

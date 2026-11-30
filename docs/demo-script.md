@@ -180,11 +180,11 @@ for each tool call."
 
 Show the [comparison table](architecture.md#gitlabcom-or-gitlab-self-managed).
 
-Say: "You're still choosing how to host GitLab, and this design works either way. GitLab.com is run by GitLab and
-primarily hosted in the US. Self-Managed runs where you choose, such as Azure in Sweden Central, and GitLab Duo can
-use your own Foundry models there. But you run and upgrade it, and Azure has to reach it, or you add a runner and a
-network path in Azure. GitLab Dedicated sits in between: single-tenant, run by GitLab, and hosted in an EU region
-if you choose."
+Say: "You're still choosing how to host GitLab, and this design works either way. GitLab.com is run by GitLab, but
+it's one shared service hosted in the US, with no EU region to choose. Self-Managed runs where you choose, such as
+Azure in Sweden Central, and GitLab Duo can use your own Foundry models there. But you run and upgrade it, and Azure
+has to reach it, or you add a runner and a network path in Azure. GitLab Dedicated sits in between: single-tenant,
+run by GitLab, and hosted in an EU region if you choose."
 
 ### 11. Microsoft 365 Copilot and Work IQ (0:52–0:55)
 
