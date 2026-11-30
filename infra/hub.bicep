@@ -564,15 +564,17 @@ resource hrTools 'Microsoft.ApiManagement/aigateways/workspaces/toolServers@2026
   }
 }
 
-// Optional: Contoso's GitLab through its MCP server, read-only. GitLab returns only the allow-listed tools, the
-// gateway allows only those and blocks every write tool, and GitLab checks the token owner's permissions per call.
+// Optional: Contoso's GitLab through its MCP server, read-only by default. GitLab returns only the read-only tools and
+// the grantable ones in the catalog. The gateway allows only the read-only tools, blocks destructive write tools, and
+// holds the grantable ones back until the platform team adds them to the allow list. GitLab checks the token owner's
+// permissions per call.
 #disable-next-line BCP081
 resource gitLabTools 'Microsoft.ApiManagement/aigateways/workspaces/toolServers@2026-11-01' = if (!empty(gitLabHost)) {
   parent: workspace
   name: 'gitlab'
   properties: {
     displayName: 'Contoso GitLab (read-only)'
-    description: 'GitLab MCP server at ${gitLabHost}. Read-only tools are allowed; every write tool is blocked centrally.'
+    description: 'GitLab MCP server at ${gitLabHost}. Read-only tools are allowed; write tools are blocked, or held back until the platform team allows them.'
     toolServerType: 'mcp'
     accessState: 'active'
     allowList: map(catalog.gitlab.readTools, tool => 'gitlab_${tool}')
@@ -596,7 +598,7 @@ resource gitLabTools 'Microsoft.ApiManagement/aigateways/workspaces/toolServers@
             }
             {
               name: 'X-Gitlab-Enabled-Mcp-Server-Tools'
-              value: join(catalog.gitlab.readTools, ',')
+              value: join(concat(catalog.gitlab.readTools, catalog.gitlab.grantableTools), ',')
             }
           ]
         }

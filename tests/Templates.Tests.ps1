@@ -193,7 +193,18 @@ Describe 'Bicep templates' {
         foreach ($tool in $script:Catalog['gitlab']['readTools']) {
             ($tool -split '_')[0] | Should -Not -BeIn $writeVerbs -Because "$tool must be read-only"
         }
-        foreach ($verb in $writeVerbs) { "gitlab_$($verb)_*" | Should -BeIn $script:Catalog['gitlab']['blockedTools'] }
+        # Grantable write tools reach the gateway, which holds them back until the platform team allows them.
+        $grantable = @($script:Catalog['gitlab']['grantableTools'])
+        foreach ($tool in $grantable) {
+            ($tool -split '_')[0] | Should -BeIn $writeVerbs -Because "$tool is a write tool that the platform team grants"
+            $tool | Should -Not -BeIn $script:Catalog['gitlab']['readTools']
+        }
+        "$($gitLab['properties']['endpoints'][0]['authentication']['headers'][1]['value'])" | Should -Match 'grantableTools'
+        foreach ($verb in $writeVerbs) {
+            if (-not ($grantable | Where-Object { ($_ -split '_')[0] -eq $verb })) {
+                "gitlab_$($verb)_*" | Should -BeIn $script:Catalog['gitlab']['blockedTools']
+            }
+        }
         $exporter = @(Get-TemplateResource 'telemetry' 'Microsoft.ApiManagement/aigateways/workspaces/telemetryExporters')[0]
         $exporter['properties']['payloadCapture'] | Should -BeFalse
         foreach ($template in @($script:Templates.Keys)) {

@@ -103,11 +103,13 @@
       "list_pipelines",
       "get_job"
     ],
+    "grantableTools": [
+      "create_issue"
+    ],
     "blockedTools": [
       "gitlab_save_*",
       "gitlab_add_*",
-      "gitlab_create_*",
-      "gitlab_delete_*",
+        "gitlab_delete_*",
       "gitlab_accept_*",
       "gitlab_apply_*",
       "gitlab_fork_*",
