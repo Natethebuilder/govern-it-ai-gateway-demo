@@ -270,9 +270,12 @@ Only a live deployment can confirm these. Work through them on your own tenant b
     with only the agenda and open questions. Run the prompt and check that the answer and its references show only
     that content. It's your real mailbox on screen: if anything internal or about another customer appears, narrow the
     prompt or show a screenshot instead.
-13. **Network:** your network allows ai.azure.com, ai.gateway.azure.com, portal.azure.com, m365.cloud.microsoft and
+13. **No deployments in the team projects:** **Build** > **Models** > **Deployments** is empty in both projects.
+    Owners can add deployments from the portal, and in testing a `text-embedding-3-large` deployment showed up on the
+    spoke account. Delete any you find: step 2 shows the list empty.
+14. **Network:** your network allows ai.azure.com, ai.gateway.azure.com, portal.azure.com, m365.cloud.microsoft and
     your GitLab host.
-14. **Fallback screenshots** of each live moment, in case a portal is slow on the day.
+15. **Fallback screenshots** of each live moment, in case a portal is slow on the day.
 
 ## If something fails live
 

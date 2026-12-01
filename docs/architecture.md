@@ -183,7 +183,7 @@ From the [data privacy page](https://learn.microsoft.com/azure/foundry/responsib
 | `hr-tools` (Container Apps), Log Analytics, Application Insights | The deployment region |
 | Application Insights smart detection | Global: "Failure Anomalies is a global service" ([Microsoft](https://learn.microsoft.com/azure/azure-monitor/alerts/proactive-arm-config#failure-anomalies-alert-rule)). Application Insights creates its rule automatically, and `deploy.ps1` deletes it. |
 | Microsoft Learn MCP server | learn.microsoft.com, outside the EU Data Zone. On by default; `-NoLearnMcp` leaves it out, and the gateway can block it centrally in one change. |
-| GitLab MCP server | Contoso's GitLab host. Off by default. |
+| GitLab MCP server | Contoso's GitLab host. GitLab.com runs in the US; Self-Managed, for example on Azure in the deployment region, or Dedicated in Frankfurt or Stockholm keeps it in the EU. Off by default. |
 | Work IQ | Microsoft 365. Not deployed; see [Microsoft 365 Copilot and Work IQ](#microsoft-365-copilot-and-work-iq). |
 
 `deploy.ps1` accepts only `swedencentral`, `francecentral`, `northeurope` and `westeurope`, the EU regions where
@@ -383,8 +383,10 @@ MCP server `gitlab`:
   ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)). On Self-Managed,
   the AI Gateway must also reach `https://gitlab.contoso.com/api/v4/mcp`. For an internal-only instance, that's a
   private network path: AI Gateway supports "virtual network connectivity for private backends"
-  ([AI Gateway](https://learn.microsoft.com/azure/ai-gateway/overview)). This demo doesn't set one up, so until the
-  gateway has a path, leave `-GitLabHost` unset.
+  ([AI Gateway](https://learn.microsoft.com/azure/ai-gateway/overview)) through outbound virtual network integration,
+  in preview, which reaches "private endpoints, internal load balancers, and peered or on-premises networks"
+  ([VNet integration](https://ai.gateway.azure.com/docs/networking/vnet)). This demo doesn't set one up, so until the gateway has a path, leave
+  `-GitLabHost` unset.
 - **Read-only by default.** The gateway sends GitLab the `X-Gitlab-Enabled-Mcp-Server-Tools` header, so GitLab lists
   only the read-only tools in [`catalog.json`](../infra/catalog.json) (projects, search, merge requests, work items,
   repository files and commits, pipelines and jobs) and `add_branch`, the one write tool the platform team can
@@ -417,7 +419,7 @@ Contoso is still adopting GitLab. This design works with either; this is how the
 | Who runs and upgrades it | **Pro:** GitLab "hosts and manages" it ([offerings](https://docs.gitlab.com/subscriptions/choosing_subscription/)) | **Con:** Contoso has to "install, administer, and maintain" it ([offerings](https://docs.gitlab.com/subscriptions/choosing_subscription/)); self-hosted GitLab Duo Agent Platform needs GitLab 18.8 or later ([self-hosted models](https://docs.gitlab.com/administration/gitlab_duo_self_hosted/)) |
 | GitLab Duo with Contoso's own Foundry models | **Con:** no. Duo uses GitLab-managed models through GitLab's cloud AI Gateway, which "is not a data residency solution" ([AI Gateway](https://docs.gitlab.com/administration/gitlab_duo/gateway/)) | **Pro:** yes, with self-hosted models, such as [GPT-5.1 on Azure OpenAI](https://docs.gitlab.com/administration/gitlab_duo_self_hosted/supported_models_and_hardware_requirements/), behind a self-hosted AI Gateway; Premium or Ultimate ([self-hosted models](https://docs.gitlab.com/administration/gitlab_duo_self_hosted/)) |
 | Pipeline sign-in to Azure | **Pro:** OIDC works out of the box ([Configure OpenID Connect in Azure](https://docs.gitlab.com/ci/cloud_services/azure/)) | **Con:** Azure must reach the instance's OIDC endpoint over the internet; otherwise use a runner hosted in Azure with a managed identity ([the pipeline](#the-pipeline)) |
-| GitLab MCP server behind the Azure AI Gateway | **Pro:** reachable as is; access is allowed per top-level group ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)) | **Con:** an administrator allows it for the instance ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)), and an internal-only instance needs a private network path from the gateway, which AI Gateway supports ([AI Gateway](https://learn.microsoft.com/azure/ai-gateway/overview)) |
+| GitLab MCP server behind the Azure AI Gateway | **Pro:** reachable as is; access is allowed per top-level group ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)) | **Con:** an administrator allows it for the instance ([prerequisites](https://docs.gitlab.com/user/model_context_protocol/mcp_server/#prerequisites)), and an internal-only instance needs a private network path from the gateway: AI Gateway's outbound virtual network integration, in preview ([VNet integration](https://ai.gateway.azure.com/docs/networking/vnet)) |
 
 [GitLab Dedicated](https://docs.gitlab.com/subscriptions/gitlab_dedicated/) is a middle option: a single-tenant
 instance that GitLab hosts and maintains, in an AWS region Contoso chooses, including EU regions such as Frankfurt and
@@ -502,6 +504,7 @@ same layer and add Contoso's own agents on top:
 | Connected models from AI Gateway in the Foundry portal | Rolling out gradually: check in Contoso's tenant |
 | Foundry instant access | Preview; the account setting that turns it off uses API 2026-01-15-preview |
 | GitLab MCP server | Generally available |
+| AI Gateway outbound virtual network integration, for private backends such as an internal GitLab | Preview |
 | GitLab AI audit events for MCP tool calls | Beta |
 | Work IQ MCP endpoint | Generally available; the built-in `work_iq_preview` and `retrieve` tools are in preview |
 | Publishing Foundry agents to Microsoft 365 Copilot and Teams | Documented without a preview label (29 November 2026) |
@@ -513,7 +516,9 @@ same layer and add Contoso's own agents on top:
   (Microsoft's [example](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types#restrict-deployment-types-with-azure-policy)
   denies one type; use `notIn` with the DataZone types). Restrict models with the built-in
   [model deployment policies](https://learn.microsoft.com/azure/foundry/how-to/model-deployment-policy), and turn
-  off instant access at the subscription level.
+  off instant access at the subscription level. Owners can still add a deployment to a spoke account, for example from
+  the Foundry portal, so also deny `Microsoft.CognitiveServices/accounts/deployments` in the spokes resource group:
+  teams then reach models only through the gateway.
 - **Private networking.** Private endpoints for the Foundry accounts with public network access disabled, the
   gateway's virtual network connectivity to private backends, and virtual network integration for Foundry Agent
   Service and the `hr-tools` equivalent.
