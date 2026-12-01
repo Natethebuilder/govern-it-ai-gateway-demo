@@ -107,8 +107,9 @@ capacity is never reduced. Share each participant's project names with them; in 
 
 ## Run the demo
 
-Follow the [demo script](docs/demo-script.md), and rehearse with its checklist first. Deploy a day ahead: a new
-gateway, telemetry and role assignments can take a while to settle.
+Present the slides with the [slide script](docs/slide-script.md), then follow the [demo script](docs/demo-script.md),
+and rehearse with its checklist first. Deploy a day ahead: a new gateway, telemetry and role assignments can take a
+while to settle.
 
 ## Deploy from GitLab
 
@@ -210,7 +211,7 @@ More troubleshooting for the agent and the gateway responses (401, 403, 429, `Ll
 | [`scripts/govern-common.ps1`](scripts/govern-common.ps1) | Names, region and quota planning, and Azure CLI helpers |
 | [`infra/`](infra/) | Bicep for the hub, spokes, gateway roles, telemetry and budget; the [catalog](infra/catalog.json) of models, aliases, teams and GitLab tools; the PII patterns; the [chargeback query](infra/chargeback.kql) |
 | [`hr-tools/`](hr-tools/) | The synthetic HR MCP server, embedded in its container app |
-| [`docs/`](docs/) | Architecture, demo script and the optional hands-on guides |
+| [`docs/`](docs/) | Architecture, slide script, demo script and the optional hands-on guides |
 | [`tests/`](tests/) | Pester and Python tests |
 
 ## Validation

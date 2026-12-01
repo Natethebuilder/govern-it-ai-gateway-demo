@@ -154,7 +154,9 @@ payloads.
 From [Abuse monitoring](https://learn.microsoft.com/azure/foundry/openai/concepts/abuse-monitoring): classifier
 models check prompts and completions for harmful content, and an abuse monitoring system looks for patterns of use
 that suggest a violation of the Code of Conduct. Flagged prompts and completions are reviewed by automated means by
-default; human review happens only when automated review isn't confident enough or isn't available. Human reviewers
+default, and "prompts and completions that undergo such review are not stored by the abuse monitoring system or used
+to train the AI model or other systems." Human review happens only when automated review isn't confident enough or
+isn't available. Human reviewers
 are authorized Microsoft employees who use Secure Access Workstations with just-in-time approval, and "for Models sold
 by Azure deployed in the European Economic Area, the authorized Microsoft employees are located in the European
 Economic Area." For DataZone deployments, the data privacy page says the abuse monitoring data store is "stored in the

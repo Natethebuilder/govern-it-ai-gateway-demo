@@ -17,7 +17,8 @@ In this script, `<you>` is the project name part that `deploy.ps1` printed for y
 
 ## Before the meeting
 
-Deploy a day ahead and work through the [rehearsal checklist](#rehearsal-checklist). Thirty minutes before the
+Deploy a day ahead and work through the [rehearsal checklist](#rehearsal-checklist). Rehearse the first 25 minutes
+with the [slide script](slide-script.md), which has what to say on each slide, timed. Thirty minutes before the
 meeting, sign in and open these tabs in order:
 
 1. The [slides](https://natethebuilder.github.io/govern-it-ai-gateway-demo/) (source on the `slides` branch), or
@@ -48,7 +49,8 @@ Microsoft 365 Copilot." Ask each of them what matters most: data and access (CIS
 ## 0:05–0:25 Architecture deep dive
 
 Present slides 1–16 of the [deck](https://natethebuilder.github.io/govern-it-ai-gateway-demo/); they follow this table row
-by row, ending on the hand-off to the demo. Or walk through [architecture.md](architecture.md).
+by row, ending on the hand-off to the demo. The [slide script](slide-script.md) has the full lines for each slide.
+Or walk through [architecture.md](architecture.md).
 
 | Time | Show | Say |
 |---|---|---|
