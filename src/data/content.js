@@ -340,6 +340,54 @@ export const identity = {
   ],
 }
 
+export const team = {
+  section: 'Identity and access',
+  kicker: 'Identity and access · a team member’s view',
+  title: 'People get a project. The project gets the gateway.',
+  lede: 'A team member builds agents in their team’s project. The project’s identity, not the person, holds the team’s access to models and tools.',
+  flow: {
+    person: { name: 'HR team member', detail: 'in the team’s Entra group' },
+    project: { name: 'Contoso HR project', detail: 'managed identity' },
+    gateway: { name: 'Azure AI Gateway', detail: 'HR’s aliases and MCP servers' },
+    personRole: 'Foundry User',
+    projectRole: 'Models User · Tools User',
+    noRole: 'No gateway role, no key',
+  },
+  people: [
+    {
+      id: 'hr',
+      title: 'HR team member',
+      rows: [
+        { id: 'opens', label: 'Opens', text: 'The HR project in the Foundry portal' },
+        { id: 'can', label: 'Can', text: 'Build, test and run agents on HR’s models, hr-tools and Microsoft Learn' },
+        { id: 'cant', label: 'Can’t', text: 'Deploy a model, add a connection, see a key, or open another project’s agents' },
+      ],
+    },
+    {
+      id: 'eng',
+      title: 'Engineering team member',
+      rows: [
+        { id: 'opens', label: 'Opens', text: 'The Engineering project' },
+        { id: 'can', label: 'Can', text: 'The same, with Engineering’s models, Microsoft Learn and GitLab read-only' },
+        { id: 'cant', label: 'Can’t', text: 'The same, and write to GitLab until the platform team unblocks add_branch' },
+      ],
+    },
+    {
+      id: 'platform',
+      title: 'Platform team',
+      rows: [
+        { id: 'opens', label: 'Opens', text: 'The AI Gateway portal and the catalog in GitLab' },
+        { id: 'can', label: 'Can', text: 'Change aliases, limits, tools and access for every team' },
+        { id: 'cant', label: 'Can’t', text: 'Change the hub outside the pipeline, in production' },
+      ],
+    },
+  ],
+  consumerLabel: 'Agent users',
+  consumer: 'Foundry Agent Consumer: they use agents and build nothing.',
+  aroundLabel: 'Around the gateway?',
+  around: 'Models: no. Direct calls to public MCP servers: closed in production by the approved-tools policy (preview) and outbound network isolation.',
+}
+
 export const spend = {
   section: 'Control and spend',
   kicker: 'Control and spend',
@@ -367,12 +415,12 @@ export const hardening = {
   kicker: 'Production',
   title: 'From this demo to production',
   items: [
-    { id: 'policy', title: 'Azure Policy', text: 'Allowed locations: EU regions only. Deny deployments that aren’t DataZone types, restrict models, and turn off instant access for the subscription.' },
+    { id: 'policy', title: 'Azure Policy', text: 'Allowed locations: EU regions only. DataZone deployments and approved models only, agents limited to the gateway’s tools, and instant access off.' },
     { id: 'network', title: 'Private networking', text: 'Private endpoints with public access off, gateway connectivity to private backends, and virtual network integration for Foundry Agent Service.' },
     { id: 'defender', title: 'Defender for Cloud and Purview', text: 'Threat protection for the AI services, and data classification, audit and compliance for AI interactions.' },
     { id: 'keys', title: 'Keys and images', text: 'Customer-managed keys for data that Foundry stores, and container images from a private registry in the EU.' },
     { id: 'identity', title: 'Identity', text: 'Per-user OAuth for GitLab, Conditional Access for hub administrators, and Privileged Identity Management for platform roles.' },
-    { id: 'operations', title: 'Operations', text: 'Separate development and production hubs, changes only through the pipeline, and logs in Contoso’s central workspace and SIEM.' },
+    { id: 'operations', title: 'Operations', text: 'A spoke account per team, separate development and production hubs, changes only through the pipeline, and logs in Contoso’s central workspace and SIEM.' },
   ],
   gaLabel: 'Generally available',
   ga: [
@@ -384,9 +432,41 @@ export const hardening = {
   previewLabel: 'Preview or rolling out',
   preview: [
     { id: 'instant', text: 'Foundry instant access' },
-    { id: 'connected', text: 'Connected models in the Foundry portal' },
+    { id: 'connected', text: 'Connected models in Foundry' },
     { id: 'audit', text: 'GitLab AI audit events: beta' },
+    { id: 'tools', text: 'Approved-tools policy' },
+    { id: 'vnet', text: 'Gateway VNet integration' },
   ],
+}
+
+export const slz = {
+  section: 'Production',
+  kicker: 'Production · Sovereign Landing Zone',
+  title: 'It lands inside your Sovereign Landing Zone, not beside it.',
+  lede: 'The AI hub is a platform-team service in a Corp landing zone, and each team’s spoke has its own. Your residency and encryption levels apply as they are.',
+  treeLabel: 'Management groups and subscriptions',
+  tree: [
+    { id: 'contoso', kind: 'group', depth: 0, name: 'Contoso' },
+    { id: 'platform', kind: 'group', depth: 1, name: 'Platform' },
+    { id: 'connectivity', kind: 'sub', depth: 2, name: 'Connectivity', detail: 'network hub: firewall, private DNS, ExpressRoute' },
+    { id: 'management', kind: 'sub', depth: 2, name: 'Management · Security', detail: 'central logs, Sentinel, Managed HSM' },
+    { id: 'corp', kind: 'group', depth: 1, name: 'Landing zones · Corp' },
+    { id: 'aihub', kind: 'hub', depth: 2, name: 'AI hub', detail: 'gateway and central models' },
+    { id: 'hr', kind: 'sub', depth: 2, name: 'HR spoke', detail: 'its own landing zone' },
+    { id: 'eng', kind: 'sub', depth: 2, name: 'Engineering spoke', detail: 'its own landing zone' },
+    { id: 'sandbox', kind: 'group', depth: 1, name: 'Sandbox' },
+    { id: 'pilot', kind: 'sub', depth: 2, name: 'Pilot', detail: 'a demo like today’s, isolated' },
+  ],
+  link: 'through the network hub',
+  controlsLabel: 'Sovereign Landing Zone controls',
+  controls: [
+    { id: 'l1', name: 'Level 1 · Data residency', status: 'Applies', tone: 'green', text: 'EU regions only. It doesn’t govern where a Global deployment processes prompts: hence DataZoneStandard and instant access off.' },
+    { id: 'l2', name: 'Level 2 · Encryption at rest', status: 'Applies', tone: 'green', text: 'Customer-managed keys per Foundry account, in Managed HSM: one more reason for a spoke account per team.' },
+    { id: 'l3', name: 'Level 3 · Encryption in use', status: 'Not these services', tone: 'ghost', text: 'Only confidential-computing SKUs, which these AI services aren’t. So Corp, not Confidential Corp; Secret data requires Level 3.' },
+    { id: 'corp', name: 'Corp guardrails', status: 'Production change', tone: 'ghost', text: 'Public endpoints are denied for Foundry and Container Apps: production uses private endpoints and an internal hr-tools.' },
+  ],
+  quote: '“For production, treat isolation as the default.”',
+  source: 'Microsoft Foundry rollout guidance',
 }
 
 export const demo = {

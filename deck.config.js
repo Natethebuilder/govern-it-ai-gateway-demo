@@ -9,8 +9,10 @@ import TrainingSlide from './src/slides/TrainingSlide.jsx'
 import AbuseSlide from './src/slides/AbuseSlide.jsx'
 import EuSlide from './src/slides/EuSlide.jsx'
 import IdentitySlide from './src/slides/IdentitySlide.jsx'
+import TeamSlide from './src/slides/TeamSlide.jsx'
 import SpendSlide from './src/slides/SpendSlide.jsx'
 import HardeningSlide from './src/slides/HardeningSlide.jsx'
+import SlzSlide from './src/slides/SlzSlide.jsx'
 import DemoSlide from './src/slides/DemoSlide.jsx'
 import QuestionsSlide from './src/slides/QuestionsSlide.jsx'
 
@@ -39,8 +41,10 @@ export default {
     AbuseSlide,
     EuSlide,
     IdentitySlide,
+    TeamSlide,
     SpendSlide,
     HardeningSlide,
+    SlzSlide,
     DemoSlide,
     QuestionsSlide,
   ],

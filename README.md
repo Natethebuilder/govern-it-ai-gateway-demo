@@ -14,17 +14,19 @@ states, with Microsoft quotes verbatim.
 | 2 | Our hour together | 0:00–0:05 |
 | 3 | Two lenses on one platform | 0:00–0:05 |
 | 4 | Five requirements, mapped to the design | 0:05–0:07 |
-| 5 | Four layers, from the AI Citadel blueprint | 0:07–0:10 |
-| 6 | Hub and spoke on Azure AI Gateway | 0:10–0:14 |
-| 7 | Teams call stable aliases | 0:10–0:14 |
-| 8 | Contoso’s data doesn’t train the models | 0:14–0:18 |
-| 9 | Abuse monitoring: automated first | 0:14–0:18 |
-| 10 | Everything in the EU Data Zone | 0:18–0:21 |
-| 11 | Teams hold no keys | 0:21–0:23 |
-| 12 | Spend, governed and observed in four places | 0:23–0:25 |
-| 13 | From this demo to production | 0:23–0:25 |
-| 14 | Now, live in Azure | 0:25 |
-| 15 | Questions | 0:55–1:00 |
+| 5 | Four layers, from the AI Citadel blueprint | 0:07–0:09 |
+| 6 | Hub and spoke on Azure AI Gateway | 0:09–0:13 |
+| 7 | Teams call stable aliases | 0:09–0:13 |
+| 8 | Contoso’s data doesn’t train the models | 0:13–0:17 |
+| 9 | Abuse monitoring: automated first | 0:13–0:17 |
+| 10 | Everything in the EU Data Zone | 0:17–0:19 |
+| 11 | Teams hold no keys | 0:19–0:22 |
+| 12 | People get a project. The project gets the gateway. | 0:19–0:22 |
+| 13 | Spend, governed and observed in four places | 0:22–0:25 |
+| 14 | From this demo to production | 0:22–0:25 |
+| 15 | It lands inside your Sovereign Landing Zone | 0:22–0:25 |
+| 16 | Now, live in Azure | 0:25 |
+| 17 | Questions | 0:55–1:00 |
 
 ## Present
 

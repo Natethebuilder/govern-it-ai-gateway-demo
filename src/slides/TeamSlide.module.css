@@ -1,0 +1,182 @@
+.node {
+  position: absolute;
+  top: 6px;
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid var(--cx-line);
+  border-radius: 10px;
+  background: var(--cx-card);
+  box-shadow: var(--cx-shadow);
+}
+
+.nodeName {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.nodeDetail {
+  margin-top: 2px !important;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--cx-muted);
+}
+
+/* The project's managed identity carries the team's access, so it takes the identity colour. */
+.identity {
+  border-color: color-mix(in srgb, var(--cx-violet) 40%, var(--cx-line));
+  background: var(--cx-violet-2);
+}
+
+.identity .nodeName {
+  color: var(--cx-violet);
+}
+
+.gateway {
+  border-color: transparent;
+  background: var(--cx-blue);
+  box-shadow: 0 0 0 4px var(--cx-blue-2), var(--cx-shadow-lift);
+  color: #fff;
+}
+
+.gateway .nodeDetail {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.wireLabel {
+  position: absolute;
+  top: 14px;
+  translate: -50% 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--cx-green);
+}
+
+.block {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--cx-red);
+  box-shadow: 0 0 0 4px var(--cx-paper), 0 0 0 5px color-mix(in srgb, var(--cx-red) 35%, transparent);
+  color: #fff;
+}
+
+.blockLabel {
+  position: absolute;
+  left: 588px;
+  top: 96px;
+  padding: 0 6px;
+  background: var(--cx-paper);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--cx-red);
+}
+
+.cards {
+  position: absolute;
+  left: 64px;
+  top: 344px;
+  width: 1152px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.cell {
+  min-width: 0;
+}
+
+.card {
+  height: 194px;
+  padding: 18px 22px;
+  border: 1px solid var(--cx-line);
+  border-radius: 14px;
+  background: var(--cx-card);
+  box-shadow: var(--cx-shadow);
+}
+
+/* The platform team runs the hub, so its card carries the hub colour. */
+.platform {
+  border-color: color-mix(in srgb, var(--cx-blue) 30%, var(--cx-line));
+}
+
+.platform .cardTitle {
+  color: var(--cx-blue);
+}
+
+.cardTitle {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+.rows {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0 0 !important;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 50px 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.rowLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cx-faint);
+}
+
+.rowText {
+  margin: 0 !important;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--cx-text);
+}
+
+.strip {
+  position: absolute;
+  left: 64px;
+  top: 562px;
+  width: 1152px;
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 32px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cx-line);
+}
+
+.strip p {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stripText {
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: var(--cx-muted);
+}
+
+/* The refused route appears after the allowed path has drawn in. */
+:global(.slide.active) .block.block {
+  animation-delay: 1.6s;
+}
+
+:global(.slide.active) .blockLabel.blockLabel {
+  animation-delay: 1.75s;
+}
