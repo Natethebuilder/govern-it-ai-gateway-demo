@@ -28,6 +28,9 @@ states, with Microsoft quotes verbatim.
 | 16 | Now, live in Azure | 0:25 |
 | 17 | Questions | 0:55–1:00 |
 
+What to say on each slide, timed for rehearsal: the
+[slide script](https://github.com/Natethebuilder/govern-it-ai-gateway-demo/blob/main/docs/slide-script.md).
+
 ## Present
 
 - **Next and back:** arrow keys, Space, Page Up and Page Down, or a clicker.
