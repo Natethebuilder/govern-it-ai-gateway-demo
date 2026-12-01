@@ -47,18 +47,18 @@ Microsoft 365 Copilot." Ask each of them what matters most: data and access (CIS
 
 ## 0:05–0:25 Architecture deep dive
 
-Present slides 1–14 of the [deck](https://natethebuilder.github.io/govern-it-ai-gateway-demo/); they follow this table row
+Present slides 1–16 of the [deck](https://natethebuilder.github.io/govern-it-ai-gateway-demo/); they follow this table row
 by row, ending on the hand-off to the demo. Or walk through [architecture.md](architecture.md).
 
 | Time | Show | Say |
 |---|---|---|
 | 0:05–0:07 | [Requirements table](architecture.md#contosos-requirements) | "Five requirements; each one has a live moment today." |
-| 0:07–0:10 | [Four layers](architecture.md#four-layers) | "The platform team owns the hub. Teams build in spokes with no models or keys of their own. The gateway authorizes each team project's identity. Entra ID and RBAC underneath." |
-| 0:10–0:14 | [Hub and spoke](architecture.md#hub-and-spoke-on-azure-ai-gateway), alias table | For the Head of Platform Engineering: "Teams call stable aliases. You move an alias to a new model version without touching any agent. One catalog file drives it all." |
-| 0:14–0:18 | [No training](architecture.md#no-training-on-contoso-data), [abuse monitoring](architecture.md#abuse-monitoring) | For the CISO: read Microsoft's list of what prompts and completions are not used for. Explain abuse monitoring, human review by EEA-located employees for EEA deployments, and modified abuse monitoring for highly sensitive data, including Microsoft's change notice for models from 1 November 2026. |
-| 0:18–0:21 | [EU Data Zone](architecture.md#data-flow-and-the-eu-data-zone) | "Every resource in one EU region. DataZoneStandard: inference stays in EU member nations, and data at rest in the region's geography. Instant access is off, because Auto can route globally. One external piece, Microsoft Learn; I'll switch it off live." |
-| 0:21–0:23 | [Identity and RBAC](architecture.md#identity-and-rbac) | "No keys anywhere. People get Reader and their own project; project identities get single aliases and MCP servers. Seeing a model isn't the same as being allowed to call it." |
-| 0:23–0:25 | [Spend controls](architecture.md#spend-controls), [production hardening](architecture.md#production-hardening) | "Limits per project on the gateway, estimates in Monitoring, the bill in Cost Management. For production: Azure Policy for EU regions and DataZone only, private networking, Defender for Cloud and Purview." |
+| 0:07–0:09 | [Four layers](architecture.md#four-layers) | "The platform team owns the hub. Teams build in spokes with no models or keys of their own. The gateway authorizes each team project's identity. Entra ID and RBAC underneath." |
+| 0:09–0:13 | [Hub and spoke](architecture.md#hub-and-spoke-on-azure-ai-gateway), alias table | For the Head of Platform Engineering: "Teams call stable aliases. You move an alias to a new model version without touching any agent. One catalog file drives it all." |
+| 0:13–0:17 | [No training](architecture.md#no-training-on-contoso-data), [abuse monitoring](architecture.md#abuse-monitoring) | For the CISO: read Microsoft's list of what prompts and completions are not used for. Explain abuse monitoring, human review by EEA-located employees for EEA deployments, and modified abuse monitoring for highly sensitive data, including Microsoft's change notice for models from 1 November 2026. |
+| 0:17–0:19 | [EU Data Zone](architecture.md#data-flow-and-the-eu-data-zone) | "Every resource in one EU region. DataZoneStandard: inference stays in EU member nations, and data at rest in the region's geography. Instant access is off, because Auto can route globally. One external piece, Microsoft Learn; I'll switch it off live." |
+| 0:19–0:22 | [Identity and RBAC](architecture.md#identity-and-rbac), [what a team member gets](architecture.md#what-a-team-member-gets) | "No keys anywhere. People get a project; the project gets the gateway. Someone in HR builds agents with HR's models and tools, and can't deploy a model, add a connection or see a key. Seeing a model isn't the same as being allowed to call it." |
+| 0:22–0:25 | [Spend controls](architecture.md#spend-controls), [production hardening](architecture.md#production-hardening), [Sovereign Landing Zone](architecture.md#in-contosos-sovereign-landing-zone) | "Limits per project on the gateway, estimates in Monitoring, the bill in Cost Management. For production: Azure Policy for EU regions, DataZone and approved tools only, private networking, a spoke account per team, Defender for Cloud and Purview. And it lands inside your Sovereign Landing Zone: the AI hub in Corp, with your residency and encryption levels as they are." |
 
 ## 0:25–0:45 Live demo
 
@@ -79,6 +79,24 @@ by row, ending on the hand-off to the demo. Or walk through [architecture.md](ar
 Say: "This is Microsoft's EU Data Zone deployment type: prompts and responses are processed in EU member nations, and
 stored data stays in the geography. There's no instant access and no Auto model in these accounts."
 
+<details>
+<summary>If they ask what a resource is</summary>
+
+| Resource | What it is | Why it matters to Contoso |
+|---|---|---|
+| `aigw-govern-...` | Azure AI Gateway: the aliases, MCP servers, their policies, and which project may call each | Every model and tool call is authorized, limited and measured in one place |
+| `govern-hub-...` | The central Foundry account: gpt-5-mini, gpt-5.1 and gpt-5.4 as DataZoneStandard deployments, with the guardrail and PII blocklist. Key-based access and instant access are off | Inference in EU member nations and one guardrail for every team; only the gateway may call it |
+| `platform` | A project in that account: the platform team's view of the central models | Where you show the deployment types in this step; teams can't build here |
+| `hr-tools-...`, `cae-govern-...` | A synthetic HR system as an MCP server, in a Container Apps environment. It answers only calls that carry the gateway's key | How Contoso's own systems become governed tools |
+| `log-govern-...` | Log Analytics: the gateway's logs and traces, kept for 30 days | The audit trail, and the chargeback per team |
+| `appi-govern-...` | Application Insights: the gateway's telemetry, without prompts or completions | Usage by team and model, without storing content |
+| `ai_appi-..._managed` | Created and owned by Application Insights: the data collection endpoint and rule, and the Azure Monitor workspace, that take in the telemetry | In the same region, and removed with Application Insights |
+| `govern-spoke-00-...` | The spoke Foundry account that holds the team projects. No deployments; key-based access and instant access are off | Teams build here, but can't deploy a model or hold a key |
+| `hr-<you>`, `eng-<you>` | Team projects, each with a managed identity and connections to the gateway | The team's boundary: its identity carries the team's gateway access and limits |
+| Budgets, tags and roles | A monthly budget per resource group, `team` and `cost-center` tags, and least-privilege role assignments | Actual cost and showback by team, with no keys anywhere |
+
+</details>
+
 ### 2. Central models, no deployments in the team project (0:28–0:30)
 
 1. Foundry portal: open the project switcher, type `hr-<you>` in **Search projects** and open it.
@@ -87,6 +105,13 @@ stored data stays in the geography. There's no instant access and no Auto model 
 
 Say: "Contoso HR owns no model and holds no key. Its one connection points at the gateway and signs in with the
 project's managed identity."
+
+Say, from a team member's view: "Someone in Contoso HR gets this project, through their team's group, and nothing
+else. They build agents with HR's models and tools; they can't deploy a model, add a connection or see a key. Their
+agents call as the project, and the gateway decides what the project may use."
+
+You're signed in as an owner, so the portal lets you do more than a team member could, such as deploying a model.
+Don't: a deployment would show up in this step's empty list.
 
 ### 3. An agent built on the gateway's models and tools (0:30–0:35)
 
@@ -228,6 +253,11 @@ I'm allowed to access."
 | Can Microsoft staff see our prompts? | Only under abuse monitoring, after automated review flags them, by EEA-located staff for EEA deployments. Modified abuse monitoring removes that for approved customers. |
 | Where is data processed? | The models: EU member nations (DataZoneStandard). Resources: one EU region. Outside: Microsoft Learn (switchable), GitLab (where Contoso hosts it), Work IQ (not deployed). The gateway's own processing location is an [open item](architecture.md#open-items-to-confirm). |
 | How do we stop a team using an unapproved model? | It has no deployments of its own and only alias roles; in production, Azure Policy too. |
+| What does a team member actually get? | Foundry User on their team's project, through an Entra group: they build agents with the team's models and tools, and can't deploy a model, add a connection or see a key. People who only use agents get Foundry Agent Consumer. See [what a team member gets](architecture.md#what-a-team-member-gets). |
+| Can a team go around the gateway? | Not for models. An agent can call a public MCP server by its URL, so production adds the approved-tools policy (preview) and outbound network isolation; see [the details](architecture.md#can-a-team-go-around-the-gateway). |
+| Why are both teams in one spoke account? | A demo shortcut. Microsoft's advice for production is "treat isolation as the default": a spoke account per team or major workload. See [one spoke account or several](architecture.md#one-spoke-account-or-several). |
+| How does this fit our Sovereign Landing Zone? | Inside it: the AI hub is a platform-team service in Corp, each team's spoke has its own landing zone, and your network hub provides the firewall and private DNS. See [the mapping](architecture.md#in-contosos-sovereign-landing-zone). |
+| What's the `ai_appi-..._managed` resource group? | Application Insights' own resources for taking in the gateway's telemetry, in the same region. They go when it goes. |
 | How do we audit? | Activity Log for changes, gateway Monitoring and traces for usage, GitLab audit events for tool calls; Sentinel, Defender for Cloud and Purview in production. |
 | How do we onboard a team? | Add it to the catalog and run the pipeline; see [onboarding](architecture.md#onboarding-a-team). |
 | What about portal changes? | They're for quick changes; a pipeline run restores the code's values. |

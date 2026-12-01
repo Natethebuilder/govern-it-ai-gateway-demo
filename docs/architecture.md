@@ -4,8 +4,8 @@ For Contoso's CISO and Head of Platform Engineering. This document maps Contoso'
 the demo deploys, and says what's generally available, what's in preview and what a production rollout adds. The
 [demo script](demo-script.md) walks through it live.
 
-Quotes come from Microsoft and GitLab documentation and the GitLab handbook, read on 29 and 30 November 2026; follow
-the links for the current text.
+Quotes come from Microsoft and GitLab documentation and the GitLab handbook, read between 29 November and 1 December
+2026; follow the links for the current text.
 
 - [Contoso's requirements](#contosos-requirements)
 - [Architecture](#architecture)
@@ -16,6 +16,7 @@ the links for the current text.
 - [Microsoft 365 Copilot and Work IQ](#microsoft-365-copilot-and-work-iq)
 - [Generally available and preview](#generally-available-and-preview)
 - [Production hardening](#production-hardening)
+- [In Contoso's Sovereign Landing Zone](#in-contosos-sovereign-landing-zone)
 - [Open items to confirm](#open-items-to-confirm)
 
 ## Contoso's requirements
@@ -180,7 +181,7 @@ From the [data privacy page](https://learn.microsoft.com/azure/foundry/responsib
 | Azure AI Gateway | The deployment region (see [open items](#open-items-to-confirm)) |
 | Central Foundry account, DataZoneStandard deployments | The deployment region; inference in EU member nations |
 | Team projects and their agents | The deployment region |
-| `hr-tools` (Container Apps), Log Analytics, Application Insights | The deployment region |
+| `hr-tools` (Container Apps), Log Analytics, Application Insights and its managed resource group (data collection endpoint and rule, Azure Monitor workspace) | The deployment region |
 | Application Insights smart detection | Global: "Failure Anomalies is a global service" ([Microsoft](https://learn.microsoft.com/azure/azure-monitor/alerts/proactive-arm-config#failure-anomalies-alert-rule)). Application Insights creates its rule automatically, and `deploy.ps1` deletes it. |
 | Microsoft Learn MCP server | learn.microsoft.com, outside the EU Data Zone. On by default; `-NoLearnMcp` leaves it out, and the gateway can block it centrally in one change. |
 | GitLab MCP server | Contoso's GitLab host. GitLab.com runs in the US; Self-Managed, for example on Azure in the deployment region, or Dedicated in Frankfurt or Stockholm keeps it in the EU. Off by default. |
@@ -227,6 +228,43 @@ No one in a team holds a key, and no team project holds a model deployment.
   `premium-chat`. The gateway refuses them with a 403, because the project's identity holds no role on them.
 - **Secrets.** The key that the gateway sends to `hr-tools` is a secure deployment parameter, a write-only gateway
   header and a container app secret; Reader exposes none of them.
+
+### What a team member gets
+
+Access has two layers. People get a project: Foundry User on their team's project lets them build and run its
+agents, and Reader on the spoke account lets the Foundry portal show the account. That's Microsoft's sample mapping
+for developers, who "build agents in a project with pre-deployed Foundry models and pre-built connections"
+([Foundry RBAC](https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry#sample-enterprise-rbac-mappings-for-projects)).
+The project gets the gateway: its managed identity holds the team's gateway roles. People hold no gateway role and no
+key, so everyone in a project shares its models, tools and limits.
+
+| | HR team member | Engineering team member | Platform team |
+|---|---|---|---|
+| Opens | The HR project in the Foundry portal | The Engineering project | The AI Gateway portal and the catalog in GitLab |
+| Can | Build, test and run agents on HR's models, `hr-tools` and Microsoft Learn | The same, with Engineering's models, Microsoft Learn and GitLab read-only | Change aliases, limits, tools and access for every team |
+| Can't | Deploy a model, add a connection, see a key, or open another project's agents | The same, and write to GitLab until the platform team unblocks `add_branch` | Change the hub outside the pipeline, in production |
+
+People who only use agents need **Foundry Agent Consumer** on the project or the agent, which "allows interacting with
+Foundry agents at runtime". In this demo, each person gets their own HR and Engineering project, plus Reader on the
+hub, so that one person can try every team. In production, Contoso would grant Foundry User to each team's Entra
+group, and the platform team would change the hub only through the pipeline, with Privileged Identity Management for
+its roles.
+
+#### Can a team go around the gateway?
+
+- **Models: no.** The spoke accounts have no deployments, Foundry User can't create a deployment or a connection, and
+  key-based access and instant access are off.
+- **Tools: yes, until Contoso closes it.** A team member can't add a connection, but an agent can name a public MCP
+  server's URL directly. In the demo environment, a Responses API call from an HR project, which needs only what
+  Foundry User grants, listed Microsoft Learn's tools straight from learn.microsoft.com, including the code-sample
+  search that the gateway blocks. Two controls close this in production:
+  - The built-in Azure Policy **[Preview]: Microsoft Foundry agents and toolboxes should only use approved tools**,
+    with the gateway's MCP endpoints as the approved endpoints. With `Deny`, it blocks creating or updating an agent
+    or toolbox that uses any other
+    ([Govern tools](https://learn.microsoft.com/azure/foundry/control-plane/govern-tools#assign-an-azure-policy-for-tools)).
+  - Outbound network isolation for the Foundry resources, with a firewall that lets agents reach only the gateway
+    ([network isolation](https://learn.microsoft.com/azure/foundry/how-to/configure-private-link)). Choose it when you
+    create them: "You cannot take your existing Foundry deployment and add outbound virtual network injection."
 
 ### PII and content controls
 
@@ -319,6 +357,32 @@ Either way, onboarding takes a project, a connection and alias-scoped roles: no 
 - **Scale.** Twelve participants per spoke account, up to 16 accounts; a Foundry resource holds up to 250 projects.
   Each participant adds about 13 role assignments, within Azure's limit of 4,000 per subscription.
 - **Telemetry and budgets** are optional; the script warns and continues if either can't be set.
+
+### One spoke account or several
+
+A Foundry account holds the settings that apply to all its projects: networking, customer-managed keys, diagnostic
+settings, and any model deployment. A project holds what's the team's own: its managed identity, connections, agents
+and data, and who may use them. Connection names share one namespace per account, which is why they start with the
+project name.
+
+This demo puts up to 12 people (24 projects) in each spoke account, so that a whole class deploys quickly. Showing HR
+and Engineering side by side doesn't depend on it: two accounts appear in the Foundry portal just the same.
+
+| | One shared spoke account (this demo) | A spoke account per team or workload |
+|---|---|---|
+| Separate per team | The project: identity, connections, agents and access | Also networking, keys, diagnostics and any deployment |
+| Other teams | Reader on the account lists every project's name, not its agents or data | Only the team's own projects |
+| A mistake on the account | Affects every team in it | Affects one team |
+| Cost | Model tokens split by project through the gateway; costs billed to the account itself land on one shared resource | The same for model tokens; each account's own costs carry its team's tags |
+| Onboarding a team | A project, its connections and roles | Also an account, and in production its private endpoint and keys |
+
+Either way, each project's identity holds its team's gateway roles, the models stay in the hub, and the gateway
+applies limits per project. Microsoft's
+[Foundry rollout guidance](https://learn.microsoft.com/azure/foundry/concepts/planning#choose-foundry-resource-topology)
+recommends one resource with many projects for "experimentation-heavy environments, early prototypes", with the
+trade-off of a "shared blast radius for production incidents, quota exhaustion, and misconfiguration". Its advice:
+"For production, treat isolation as the default." So in production, give each team or major workload its own spoke
+account, and a single project its own account only when it needs its own keys or network rules.
 
 ## Spend controls
 
@@ -504,6 +568,7 @@ same layer and add Contoso's own agents on top:
 | Connected models from AI Gateway in the Foundry portal | Rolling out gradually: check in Contoso's tenant |
 | Foundry instant access | Preview; the account setting that turns it off uses API 2026-01-15-preview |
 | GitLab MCP server | Generally available |
+| Azure Policy: Foundry agents and toolboxes should only use approved tools | Preview |
 | AI Gateway outbound virtual network integration, for private backends such as an internal GitLab | Preview |
 | GitLab AI audit events for MCP tool calls | Beta |
 | Work IQ MCP endpoint | Generally available; the built-in `work_iq_preview` and `retrieve` tools are in preview |
@@ -518,7 +583,8 @@ same layer and add Contoso's own agents on top:
   [model deployment policies](https://learn.microsoft.com/azure/foundry/how-to/model-deployment-policy), and turn
   off instant access at the subscription level. Owners can still add a deployment to a spoke account, for example from
   the Foundry portal, so also deny `Microsoft.CognitiveServices/accounts/deployments` in the spokes resource group:
-  teams then reach models only through the gateway.
+  teams then reach models only through the gateway. Allow agents only the gateway's MCP endpoints with the built-in
+  approved-tools policy, in preview; see [Can a team go around the gateway?](#can-a-team-go-around-the-gateway).
 - **Private networking.** Private endpoints for the Foundry accounts with public network access disabled, the
   gateway's virtual network connectivity to private backends, and virtual network integration for Foundry Agent
   Service and the `hr-tools` equivalent.
@@ -528,16 +594,44 @@ same layer and add Contoso's own agents on top:
   registry in the EU instead of a public registry.
 - **Identity.** Per-user OAuth for GitLab instead of a shared token, Conditional Access for the people who administer
   the hub, and Privileged Identity Management for the platform team's roles.
-- **Operations.** Separate hub environments for development and production, changes only through the pipeline,
-  budget alerts to action groups, and the Activity Log and diagnostics in Contoso's central workspace and SIEM.
+- **Operations.** A spoke account per team or major workload ([one spoke account or several](#one-spoke-account-or-several)),
+  separate hub environments for development and production, changes only through the pipeline, budget alerts to
+  action groups, and the Activity Log and diagnostics in Contoso's central workspace and SIEM.
+
+## In Contoso's Sovereign Landing Zone
+
+This design lands inside a
+[Sovereign Landing Zone](https://learn.microsoft.com/azure/azure-sovereign-clouds/public/overview-controls-principles)
+(SLZ) rather than beside it. The SLZ's hub is the network hub in the Connectivity subscription: Azure Firewall, VPN
+and ExpressRoute gateways, and private DNS. This design's hub is the AI hub, which connects to the network hub like
+any other workload.
+
+| In the SLZ | In this design |
+|---|---|
+| A platform-team service in a landing zone subscription | The AI hub: the gateway, central models, `hr-tools` and telemetry |
+| Application landing zone subscriptions | Each team's spoke account and projects |
+| Platform DevOps: the Git repository and deployment pipelines | The GitLab pipeline and `catalog.json` |
+| Connectivity: the hub network, Azure Firewall, private DNS, ExpressRoute | Private endpoints and DNS for Foundry and the gateway, agents' outbound traffic through the firewall, and the gateway's path to an internal GitLab |
+| Management and security: central logs, Microsoft Sentinel, Managed HSM | The gateway's telemetry and the Activity Log in the central workspace and Sentinel, and customer-managed keys for Foundry |
+| Sandbox | A pilot such as this demo |
+
+| SLZ control | What it means here |
+|---|---|
+| Level 1, data residency: allowed locations | Matches the EU-only regions. It governs where resources are created, not where a Global deployment processes prompts, so the design adds DataZoneStandard-only deployments and turns instant access off. |
+| Level 2, encryption at rest and in transit | Customer-managed keys per Foundry account, held in Managed HSM: one more reason for a spoke account per team. |
+| Level 3, encryption in use | The SLZ implements it "by allowing only specific SKU types" for confidential computing, which these managed AI services aren't. So the AI hub and spokes belong under Corp, which the [SLZ](https://learn.microsoft.com/azure/azure-sovereign-clouds/public/implement-controls-principles#management-group-hierarchy-in-slz) suits to General and Confidential data, with Levels 1 and 2. Its classification requires Level 3 for Secret data. |
+| Azure landing zone policies for Corp | `Deny-Public-Endpoints` denies public network access for Cognitive Services and Container Apps, among others ([Corp archetype](https://github.com/Azure/Azure-Landing-Zones-Library/blob/main/platform/alz/archetype_definitions/corp.alz_archetype_definition.json)), so production uses private endpoints and an internal `hr-tools`. The landing zone guardrails for AI services, such as local authentication off and a managed identity, are assigned without enforcement by default; this design meets those two already. |
+
+What this design adds that the SLZ doesn't cover: where prompts are processed, one central guardrail, aliases with
+limits per project, tool allow lists and block lists, and the approved-tools policy for agents.
 
 ## Open items to confirm
 
 - **Where AI Gateway processes request data.** The gateway resource is in the chosen EU region, but the public AI
   Gateway documentation we checked doesn't state where request data is processed. Confirm with Microsoft before
   stating it.
-- **Telemetry resources.** Application Insights creates a managed data collection rule for the gateway's OpenTelemetry
-  export; check its region in the rehearsal.
+- **Inline tools.** The approved-tools policy checks agent and toolbox definitions. Confirm whether it also covers
+  tools passed in a Responses API call without a saved agent, or rely on outbound network isolation for those.
 - **Agent creation with instant access off**, and the attribute names in the gateway's telemetry for the chargeback
   query: both are on the [rehearsal checklist](demo-script.md#rehearsal-checklist).
 - **Work IQ with connected models.** Microsoft's Work IQ quickstart assumes a project with a deployed model, but this
