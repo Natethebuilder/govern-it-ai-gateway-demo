@@ -271,11 +271,17 @@ export const abuse = {
   stages: [
     { id: 'classify', n: '01', title: 'Classifiers', text: 'Check prompts and completions for harmful content.' },
     { id: 'patterns', n: '02', title: 'Abuse monitoring', text: 'Looks for patterns of use that suggest a Code of Conduct violation.' },
-    { id: 'automated', n: '03', title: 'Automated review', text: 'The default for flagged prompts and completions.' },
+    { id: 'automated', n: '03', title: 'Automated review', text: 'The default for flagged prompts and completions, which it doesn’t store.' },
     { id: 'human', n: '04', title: 'Human review, if needed', text: 'Authorized Microsoft employees, Secure Access Workstations, just-in-time approval.', badge: 'In the EEA' },
   ],
-  storeLabel: 'Data store',
-  store: 'For DataZone deployments, the abuse monitoring data store is “stored in the customer-designated geography.”',
+  data: {
+    title: 'What it means for Contoso’s data',
+    items: [
+      { id: 'shared', text: 'Not available to other customers or to OpenAI, and not used for training.' },
+      { id: 'tenant', text: 'Agent conversations stay in Contoso’s own Foundry resource and geography.' },
+      { id: 'store', text: 'The abuse monitoring data store is in Contoso’s geography too.' },
+    ],
+  },
   modified: {
     title: 'Modified abuse monitoring',
     text: 'For highly sensitive data, customers who meet additional Limited Access eligibility criteria can apply. Once approved, the data storage and human review aren’t performed; automated review may still run.',
@@ -302,7 +308,8 @@ export const eu = {
   telemetry: { name: 'Application Insights', detail: 'and Log Analytics' },
   learn: { name: 'Microsoft Learn MCP', detail: 'learn.microsoft.com · on by default' },
   block: 'One change blocks it for every team',
-  gitlab: { name: 'Contoso GitLab MCP', detail: 'Off by default' },
+  gitlabSelf: { name: 'Contoso GitLab MCP', detail: 'Self-Managed · in the EU' },
+  gitlab: { name: 'GitLab.com MCP', detail: 'Today’s demo · hosted in the US' },
   workiq: { name: 'Work IQ', detail: 'Not deployed' },
   regionsLabel: 'Regions allowed',
   regions: 'swedencentral · francecentral · northeurope · westeurope',

@@ -47,15 +47,28 @@ export default function AbuseSlide({ index }) {
           </article>
         ))}
 
-        <p className={`${styles.store} cx-fade`} style={{ '--i': 9 }}>
-          <Editable id="abuse.storeLabel" className="cx-label">
-            {c.storeLabel}
-          </Editable>
-          <Editable id="abuse.store">{c.store}</Editable>
-        </p>
       </Layer>
 
-      <article className={`${styles.panel} cx-in`} style={{ left: 64, '--i': 10 }}>
+      <article className={`${styles.panel} ${styles.data} cx-in`} style={{ left: 64, '--i': 10 }}>
+        <Editable as="h3" id="abuse.data.title" className={styles.panelTitle}>
+          {c.data.title}
+        </Editable>
+        <ul className={styles.checks}>
+          {c.data.items.map((item, i) => (
+            <li key={item.id}>
+              <span className={`${styles.check} cx-pop`} style={{ '--i': 12 + i }} aria-hidden="true">
+                <svg width="11" height="11" viewBox="0 0 16 16">
+                  <path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              <Editable id={`abuse.data.items.${item.id}`} multiline>
+                {item.text}
+              </Editable>
+            </li>
+          ))}
+        </ul>
+      </article>
+      <article className={`${styles.panel} cx-in`} style={{ left: 456, '--i': 11 }}>
         <Editable as="h3" id="abuse.modified.title" className={styles.panelTitle}>
           {c.modified.title}
         </Editable>
@@ -63,7 +76,7 @@ export default function AbuseSlide({ index }) {
           {c.modified.text}
         </Editable>
       </article>
-      <article className={`${styles.panel} ${styles.notice} cx-in`} style={{ left: 656, '--i': 11 }}>
+      <article className={`${styles.panel} ${styles.notice} cx-in`} style={{ left: 848, '--i': 12 }}>
         <Editable as="h3" id="abuse.notice.title" className={styles.panelTitle}>
           {c.notice.title}
         </Editable>

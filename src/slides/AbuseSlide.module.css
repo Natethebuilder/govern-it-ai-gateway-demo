@@ -45,34 +45,24 @@
   color: var(--cx-muted);
 }
 
-.store {
-  position: absolute;
-  left: 0;
-  top: 176px;
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  font-size: 14.5px;
-  color: var(--cx-muted);
-}
-
 .panel {
   position: absolute;
-  top: 452px;
-  width: 560px;
-  height: 186px;
-  padding: 22px 26px;
+  top: 398px;
+  width: 368px;
+  height: 236px;
+  padding: 22px 24px;
   border: 1px solid var(--cx-line);
   border-radius: 14px;
   background: var(--cx-card);
   box-shadow: var(--cx-shadow);
 }
 
-.notice {
-  border-color: color-mix(in srgb, var(--cx-amber) 35%, var(--cx-line));
-  background: linear-gradient(0deg, var(--cx-card), var(--cx-card)) padding-box;
+/* The data panel answers the CISO's question first, so it carries the brand accent. */
+.data {
+  border-color: color-mix(in srgb, var(--cx-blue) 30%, var(--cx-line));
 }
 
+.data::before,
 .notice::before {
   content: '';
   position: absolute;
@@ -81,6 +71,47 @@
   bottom: 0;
   width: 4px;
   border-radius: 14px 0 0 14px;
+  background: var(--cx-blue);
+}
+
+.data .panelTitle {
+  color: var(--cx-blue);
+}
+
+.checks {
+  display: grid;
+  gap: 11px;
+  margin: 14px 0 0 !important;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.42;
+  color: var(--cx-text);
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--cx-blue);
+  color: #fff;
+}
+
+.notice {
+  border-color: color-mix(in srgb, var(--cx-amber) 35%, var(--cx-line));
+  background: linear-gradient(0deg, var(--cx-card), var(--cx-card)) padding-box;
+}
+
+.notice::before {
   background: var(--cx-amber);
 }
 
